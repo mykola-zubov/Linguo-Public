@@ -225,6 +225,7 @@ def markdown_to_tei(text, parent_element):
         
     append_text(parent_element, text[last_end:])
 
+
 def tei_note_to_html(note_element):
     if note_element is None: return ""
     _, root = db.load_xml()

@@ -52,27 +52,45 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const editors = {};
 
-    function initializeMarkdownEditor(textareaId) {
-        const el = document.getElementById(textareaId);
-        if (el && !editors[textareaId]) {
-            try {
-                if (el.tagName.toLowerCase() !== 'textarea') return;
+function initializeMarkdownEditor(textareaId) {
+    const el = document.getElementById(textareaId);
+    if (el && !editors[textareaId]) {
+      try {
+        if (el.tagName.toLowerCase() !== 'textarea') return;
 
-                const easyMDE = new EasyMDE({
-                    element: el,
-                    spellChecker: false,
-                    minHeight: '70px',
-                    status: false,
-                    forceSync: true,
-                    toolbar: ['bold', 'italic', '|', 'link', 'quote', '|', 'preview'],
-                });
-                editors[textareaId] = easyMDE;
-            } catch (e) {
-                console.error("Error initializing EasyMDE for:", textareaId, e);
-            }
-        }
+        const easyMDE = new EasyMDE({
+          element: el,
+          spellChecker: false,
+          minHeight: '70px',
+          status: false, 
+          forceSync: true,
+          toolbar: [
+            'bold', 'italic', 
+{
+                name: 'single-quotes',
+                action: function(editor) {
+                    const cm = editor.codemirror;
+                    const selection = cm.getSelection();
+                    if (selection) {
+                        cm.replaceSelection('\u2018' + selection + '\u2019');
+                    } else {
+                        cm.replaceSelection('\u2018\u2019');
+                        const cursor = cm.getCursor();
+                        cm.setCursor({ line: cursor.line, ch: cursor.ch - 1 });
+                    }
+                },
+                className: 'fa fa-quote-left',
+                title: 'Взяти у філологічні лапки (\u2018...\u2019)'
+            },
+            '|', 'link', 'quote', '|', 'preview'
+          ],
+        });
+        editors[textareaId] = easyMDE;
+      } catch (e) {
+        console.error("Error initializing EasyMDE for:", textareaId, e);
+      }
     }
-
+  }
     const choicesInstances = {};
 
     function initializeChoices(elementOrSelector, selectedValues = []) {
@@ -1504,5 +1522,51 @@ document.addEventListener('DOMContentLoaded', function () {
             openPopup(`https://goroh.pp.ua/Етимологія/${encodeURIComponent(lemma)}`);
         });
     }
+
+// ============================================================
+  // АВТОМАТИЧНІ ПАРНІ ЛАПКИ ‘...’ ПРИ ВВЕДЕННІ ТЕКСТУ
+  // ============================================================
+document.body.addEventListener('keydown', function(e) {
+      if (e.key === "'" || e.key === "’") {
+          const target = e.target;
+          
+          const isDefField = target.matches('textarea, input[type="text"]') && 
+                            (target.name && (target.name.includes('def') || target.name.includes('comment') || target.name.includes('meaning')));
+          
+          if (!isDefField) return;
+
+          const start = target.selectionStart;
+          const end = target.selectionEnd;
+          const value = target.value;
+
+          // Якщо виділено текст: обгортаємо в ‘...’
+          if (start !== end) {
+              e.preventDefault();
+              const selected = value.substring(start, end);
+              target.value = value.substring(0, start) + '\u2018' + selected + '\u2019' + value.substring(end);
+              target.setSelectionRange(start + 1, end + 1);
+              target.dispatchEvent(new Event('input'));
+              return;
+          }
+
+          // Чергування лапок
+          const prevChar = start > 0 ? value[start - 1] : '';
+          
+          if (prevChar === '' || /[\s\(\[\{—=]/.test(prevChar)) {
+              e.preventDefault();
+              target.value = value.substring(0, start) + '\u2018' + value.substring(end);
+              target.setSelectionRange(start + 1, start + 1);
+              target.dispatchEvent(new Event('input'));
+          } else if (/[a-zA-Zа-яіїєґА-ЯІЇЄҐ\.,!]/.test(prevChar)) {
+              const nextChar = end < value.length ? value[end] : '';
+              if (!/[а-яіїєґА-ЯІЇЄҐ]/.test(nextChar)) {
+                  e.preventDefault();
+                  target.value = value.substring(0, start) + '\u2019' + value.substring(end);
+                  target.setSelectionRange(start + 1, start + 1);
+                  target.dispatchEvent(new Event('input'));
+              }
+          }
+      }
+  });
 
 });
