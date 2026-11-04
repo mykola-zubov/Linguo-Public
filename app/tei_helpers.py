@@ -151,7 +151,7 @@ def tei_to_markdown(element):
             inner_text = child.text or ""
             rend = child.get('rend', '')
             
-            # 1. Жирний + курсив одночасно
+            # 1. Жирний + курсив
             if 'bold' in rend and 'italic' in rend:
                 content_parts.append(f"***{inner_text}***")
             # 2. Тільки жирний
@@ -159,7 +159,12 @@ def tei_to_markdown(element):
                 content_parts.append(f"**{inner_text}**")
             # 3. Тільки курсив
             elif rend == 'italic':
-                content_parts.append(f"*{inner_text}*")
+                # ЗАХИСТ ВІД BOLD: якщо курсивне слово починається з зірочки (напр. *harppō),
+                # обгортаємо його в нижнє підкреслення _*слово_, щоб не утворилося **слово*!
+                if inner_text.startswith('*'):
+                    content_parts.append(f"_{inner_text}_")
+                else:
+                    content_parts.append(f"*{inner_text}*")
             else:
                 content_parts.append(inner_text)
             
