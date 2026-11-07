@@ -265,14 +265,18 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         const langSourceSel = document.getElementById('lang_sourse');
-        if (langSourceSel) {
-            const toggle = () => {
-                const condFields = document.getElementById('conditional-borrowing-fields');
-                if (condFields) condFields.style.display = langSourceSel.value === 'borrowing' ? 'block' : 'none';
-            };
-            langSourceSel.addEventListener('change', toggle);
-            toggle();
-        }
+      if (langSourceSel) {
+          const toggle = () => { 
+              const condFields = document.getElementById('conditional-borrowing-fields');
+              if (condFields) {
+                  // ПОКАЗУЄМО ПОЛЯ ДЛЯ "запозичення" ТА ДЛЯ "гібридне":
+                  const shouldShow = langSourceSel.value === 'borrowing' || langSourceSel.value === 'hybrid';
+                  condFields.style.display = shouldShow ? 'block' : 'none'; 
+              }
+          };
+          langSourceSel.addEventListener('change', toggle);
+          toggle();
+      }
     }
 
     // ============================================================

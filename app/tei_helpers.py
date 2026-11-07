@@ -10,8 +10,9 @@ logger = logging.getLogger(__name__)
 
 def add_tooltips_to_text(text, back_data):
     """
-    Додає підказки для абревіатур мов та граматики.
-    Екранує вхідний текст, щоб уникнути XSS, і вставляє HTML-теги для тултіпів.
+    Додає підказки для абревіатур мов, регіонів та граматики.
+    Сортує абревіатури від найдовших до найкоротших, щоб 'бавар.-австр.'
+    не розривалося на коротке 'бавар.'!
     """
     if not text: 
         return ""
@@ -23,20 +24,28 @@ def add_tooltips_to_text(text, back_data):
     
     def collect_abbrs(items_list):
         for item in items_list:
-            if item.get('abbr') and item.get('term') and item['abbr'] != item['term']:
-                abbr_map[item['abbr']] = {'full': item['term']}
+            abbr = item.get('abbr')
+            term = item.get('term')
+            if abbr and term and abbr != term:
+                abbr_map[abbr] = {'full': term}
             if 'children' in item and item['children']:
                 collect_abbrs(item['children'])
                 
-    for key in ['languages', 'grammar', 'styles', 'domains']:
+    # Збираємо всі абревіатури: мови, граматику, стилі, домени та РЕГІОНИ!
+    for key in ['languages', 'grammar', 'styles', 'domains', 'regions']:
         collect_abbrs(back_data.get(key, []))
         
     if not abbr_map: 
         return safe(text)
     
     ci_abbr_map = {k.lower(): v for k, v in abbr_map.items()}
+    
+    # КРИТИЧНО: сортуємо за довжиною ВІД НАЙДОВШИХ ДО НАЙКОРОТШИХ!
+    # Наприклад: 'бавар.-австр.' (довжина 12) буде першим, а 'бавар.' (довжина 6) - другим!
     abbr_keys = sorted(abbr_map.keys(), key=len, reverse=True)
-    pattern = re.compile(r'(?<!\w)(' + '|'.join(re.escape(key) for key in abbr_keys) + r')(?!\w)', re.IGNORECASE)
+    
+    # Патерн підтримує дефіси та крапки всередині складних абревіатур (бавар.-австр., австр.-н.)
+    pattern = re.compile(r'(?<![\w\-])(' + '|'.join(re.escape(key) for key in abbr_keys) + r')(?![\w\-])', re.IGNORECASE)
     
     parts = pattern.split(text)
     

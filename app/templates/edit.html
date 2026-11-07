@@ -300,7 +300,7 @@
                                         {# Фільтруємо німецькі періоди та діалекти за кодом мови (починається з de) або
                                         за абревіатурою #}
                                         {% if (lang.code and lang.code.startswith('de')) or (lang.abbr in ['нвн.',
-                                        'свн.', 'двн.', 'ранньонвн.', 'снжн.', 'нім.']) %}
+                                        'свн.', 'двн.', 'ранньонвн.', 'снн.', 'нім.']) %}
                                         <option value="{{ lang.abbr }}" {% if entry.german_form_usg_hist==lang.abbr
                                             %}selected{% endif %}>
                                             {{ lang.abbr }} ({{ lang.term }})
@@ -415,6 +415,8 @@
                                     _('запозичення') }}</option>
                                 <option value="reverse" {% if entry.lang_sourse=='reverse' %}selected{% endif %}>{{
                                     _('зворотне запозичення') }}</option>
+                                <option value="hybrid" {% if entry.lang_sourse=='hybrid' %}selected{% endif %}>{{
+                                    _('гібридне') }}</option>
                             </select></div>
                         <div id="mediator-fields" style="display: none;"><label for="borrowing_mediator">{{
                                 _('Посередник') }}</label>
