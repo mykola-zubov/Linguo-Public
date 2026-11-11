@@ -312,6 +312,7 @@ def parse_entry_data(entry_element, root):
                 'geo_display': [],  
                 'region_style': [],
                 'style': [],
+                'other_style': [],
                 'source': None
             }
             
@@ -333,7 +334,12 @@ def parse_entry_data(entry_element, root):
                         if val in terr_style_abbrs:
                             sense_item['region_style'].append(val)
                         else:
+                            # Додаємо і в загальні стилі (для перегляду),
+                            # і в other_style (для селектора форми редагування!)
                             sense_item['style'].append(val)
+                            if 'other_style' not in sense_item:
+                                sense_item['other_style'] = []
+                            sense_item['other_style'].append(val)
             
             ref = var_sense.find("tei:ref[@type='source']", NS)
             if ref is not None:
@@ -821,6 +827,28 @@ def parse_entry_data(entry_element, root):
             clean_text = text.replace('\u0301', '')
             return locale.strxfrm(clean_text.lower())
         data['variants'].sort(key=variant_sort_key)
+        # Формування даних посередника для шапки (напр. пол. gałgan)
+# Формування даних посередників (із захистом від дублювання німецької мови)
+    mediator_chain = []
+    if data.get('borrowing_mediators'):
+        for med_lang in data['borrowing_mediators']:
+            med_abbr = lang_term_map.get(med_lang, {}).get('abbr') or med_lang
+            med_full = lang_term_map.get(med_lang, {}).get('full') or med_lang
+            
+            # ЗАХИСТ: якщо серед посередників вказано "німецька" (коли слово могло зайти й напряму),
+            # не додаємо його в посередники, бо далі й так стоїть головний німецький етимон!
+            if med_abbr in ['нім.', 'нвн.', 'свн.', 'двн.'] or 'німецьк' in med_full.lower():
+                continue
+
+            matching_equiv = next((eq['word'] for eq in data['equivalents'] if eq.get('lang_display') == med_abbr or eq.get('lang_full') == med_full), None)
+            
+            mediator_chain.append({
+                'abbr': med_abbr,
+                'full': med_full,
+                'word': matching_equiv
+            })
+            
+    data['mediator_chain'] = mediator_chain
 
     return data
 
@@ -869,14 +897,14 @@ def update_entry_from_form(entry_element, root, form_data):
             # ПРАВИЛЬНА ЛОГІКА ДЛЯ POS:
             if field in ['pos', 'word_formation']:
                 variants_data[var_idx][field] = value # Зберігаємо як рядок
-            elif field in ['geo', 'style', 'region_style']:
+            elif field in ['geo', 'style', 'region_style', 'other_style']:
                 variants_data[var_idx][field] = form_data.getlist(key)
             else:
                 variants_data[var_idx][field] = value
         elif len(parts) == 5 and parts[2] == 'senses':
             sense_idx = int(parts[3])
             field = parts[4]
-            if field in ['geo', 'style', 'region_style']:
+            if field in ['geo', 'style', 'region_style', 'other_style']:
                 variants_data[var_idx]['senses'][sense_idx][field] = form_data.getlist(key)
             else:
                 variants_data[var_idx]['senses'][sense_idx][field] = value
@@ -939,6 +967,8 @@ def update_entry_from_form(entry_element, root, form_data):
                         if rs: ET.SubElement(sense_el, f"{{{NS['tei']}}}usg", {'type': 'style'}).text = rs
                     for st in s_data.get('style', []):
                         if st: ET.SubElement(sense_el, f"{{{NS['tei']}}}usg", {'type': 'style'}).text = st
+                    for ost in s_data.get('other_style', []):
+                        if ost: ET.SubElement(sense_el, f"{{{NS['tei']}}}usg", {'type': 'style'}).text = ost    
                     if s_id := s_data.get('source'):
                         ref = ET.SubElement(sense_el, f"{{{NS['tei']}}}ref", {'type': 'source', 'target': f"#{s_id}"})
                         if s_abbr := s_data.get('source_abbr'):

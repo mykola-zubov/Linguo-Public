@@ -265,18 +265,18 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         const langSourceSel = document.getElementById('lang_sourse');
-      if (langSourceSel) {
-          const toggle = () => { 
-              const condFields = document.getElementById('conditional-borrowing-fields');
-              if (condFields) {
-                  // ПОКАЗУЄМО ПОЛЯ ДЛЯ "запозичення" ТА ДЛЯ "гібридне":
-                  const shouldShow = langSourceSel.value === 'borrowing' || langSourceSel.value === 'hybrid';
-                  condFields.style.display = shouldShow ? 'block' : 'none'; 
-              }
-          };
-          langSourceSel.addEventListener('change', toggle);
-          toggle();
-      }
+        if (langSourceSel) {
+            const toggle = () => {
+                const condFields = document.getElementById('conditional-borrowing-fields');
+                if (condFields) {
+                    // Відкриваємо блок етимона для запозичення, гібрида та КАЛЬКИ:
+                    const shouldShow = ['borrowing', 'hybrid', 'calque'].includes(langSourceSel.value);
+                    condFields.style.display = shouldShow ? 'block' : 'none';
+                }
+            };
+            langSourceSel.addEventListener('change', toggle);
+            toggle();
+        }
     }
 
     // ============================================================
@@ -763,6 +763,7 @@ document.addEventListener('DOMContentLoaded', function () {
         initializeChoices(newItem.querySelector(`select[name*="region_style"]`), item ? item.region_style : []);
         initializeChoices(newItem.querySelector(`select[name*="geo"]`), item ? item.geo : []);
         initializeChoices(newItem.querySelector(`select[name*="style"]`), item ? item.style : []);
+        initializeChoices(newItem.querySelector(`select[name*="other_style"]`), item ? item.other_style : []);
 
         if (item) {
             const defInput = newItem.querySelector(`textarea[name*="def"]`);
@@ -1044,22 +1045,43 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    document.body.addEventListener('change', function (e) {
-        const isSourceSelect =
-            e.target.classList.contains('equiv-source-select') ||
-            (e.target.name && (
-                e.target.name.includes('def_source_abbr') ||
-                e.target.name.includes('source_abbr') ||
-                e.target.name.includes('___source') ||
-                e.target.name.includes('defs')
-            ));
+document.body.addEventListener('change', function (e) {
+      const isSourceSelect =
+          e.target.classList.contains('equiv-source-select') ||
+          (e.target.name && (
+              e.target.name.includes('def_source_abbr') ||
+              e.target.name.includes('source_abbr') ||
+              e.target.name.includes('___source') ||
+              e.target.name.includes('defs')
+          ));
 
-        if (isSourceSelect && e.target.tagName === 'SELECT') {
-            const selectedOption = e.target.options[e.target.selectedIndex];
-            const val = selectedOption ? (selectedOption.value || selectedOption.text) : e.target.value;
-            syncSourceToBibliography(val);
-        }
-    });
+      if (isSourceSelect && e.target.tagName === 'SELECT') {
+          const selectedOption = e.target.options[e.target.selectedIndex];
+          const val = selectedOption ? (selectedOption.value || selectedOption.text) : e.target.value;
+          
+          // 1. Синхронізуємо джерело в підсумкову "Бібліографію"
+          syncSourceToBibliography(val);
+
+          // 2. АВТОПІДСТАНОВКА URL ТА ДАТИ ДЛЯ СУМ-20 (ПІД ЧАС БЛЕКАУТІВ)
+          if (val.includes('СУМ-20')) {
+              const block = e.target.closest('.sense-block');
+              if (block) {
+                  const urlInput = block.querySelector('input[name*="def_source_url"]');
+                  const dateInput = block.querySelector('input[name*="def_source_date"]');
+                  const ukrWord = document.getElementById('orth') ? document.getElementById('orth').value.trim().replace('\u0301', '') : '';
+
+                  // Якщо поле URL порожнє — самі формуємо офіційний лінк СУМ-20
+                  if (urlInput && !urlInput.value && ukrWord) {
+                      urlInput.value = `https://sum20ua.com/?searchWord=${encodeURIComponent(ukrWord)}`;
+                  }
+                  // Якщо дата не стоїть — автоматично ставимо сьогоднішню дату
+                  if (dateInput && !dateInput.value) {
+                      dateInput.value = getTodayDate();
+                  }
+              }
+          }
+      }
+  });
 
     // ============================================================
     // 12. POPULATE & FORM SUBMIT

@@ -406,18 +406,22 @@
                             </select></div>
                     </div>
                     <div class="grid-row-2">
-                        <div class="form-group"><label for="lang_sourse">{{ _('Походження') }}</label><select
-                                id="lang_sourse" name="lang_sourse">
+                        <div class="form-group">
+                            <label for="lang_sourse">{{ _('Походження') }}</label>
+                            <select id="lang_sourse" name="lang_sourse">
                                 <option value="">-</option>
                                 <option value="native" {% if entry.lang_sourse=='native' %}selected{% endif %}>{{
                                     _('питоме') }}</option>
                                 <option value="borrowing" {% if entry.lang_sourse=='borrowing' %}selected{% endif %}>{{
                                     _('запозичення') }}</option>
-                                <option value="reverse" {% if entry.lang_sourse=='reverse' %}selected{% endif %}>{{
-                                    _('зворотне запозичення') }}</option>
+                                <option value="calque" {% if entry.lang_sourse=='calque' %}selected{% endif %}>{{
+                                    _('калька') }}</option>
                                 <option value="hybrid" {% if entry.lang_sourse=='hybrid' %}selected{% endif %}>{{
                                     _('гібридне') }}</option>
-                            </select></div>
+                                <option value="reverse" {% if entry.lang_sourse=='reverse' %}selected{% endif %}>{{
+                                    _('зворотне запозичення') }}</option>
+                            </select>
+                        </div>
                         <div id="mediator-fields" style="display: none;"><label for="borrowing_mediator">{{
                                 _('Посередник') }}</label>
                             <div style="display: flex; gap: 5px;"><select id="borrowing_mediator"
@@ -578,7 +582,8 @@
                 <div class="form-group">
                     <textarea id="variants___VAR_IDX___senses___SENSE_IDX___def" class="markdown-editor"
                         name="variants___VAR_IDX___senses___SENSE_IDX___def"
-                        placeholder="{{ _('Тлумачення (напр. «звільнений від служби»)') }}"></textarea>
+                        placeholder="{{ _('Тлумачення (напр. «звільнений від служби»)') }}">
+                    </textarea>
                 </div>
                 <div class="form-group">
                     <input type="text" name="variants___VAR_IDX___senses___SENSE_IDX___german_equiv"
@@ -601,33 +606,56 @@
                 <input type="hidden" name="variants___VAR_IDX___senses___SENSE_IDX___source_abbr">
             </div>
 
-            <!-- Рядок 3: Регіони та Стилі -->
-            <div class="grid-row-3" style="gap: 5px; margin-bottom: 0;">
+            <!-- Рядок 3: Регіони, Стилі та Інші ремарки -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 6px; margin-bottom: 0;">
+
+                <!-- 1. Тер. вживання (рег.) -->
                 <div class="form-group">
                     <select name="variants___VAR_IDX___senses___SENSE_IDX___region_style" multiple
                         placeholder="Тер. вжив.">
+                        {% set terr_style = (back_data.styles | selectattr('id', 'equalto', 'DOM-STYLE-TERR') | first)
+                        %}
                         {% if terr_style %}
-                        {% for item in terr_style.children %}
-                        <option value="{{ item.abbr }}">{{ item.abbr }}</option>
-                        {% endfor %}
+                        {% for item in terr_style.children %}<option value="{{ item.abbr }}">{{ item.abbr }}</option>{%
+                        endfor %}
                         {% endif %}
                     </select>
                 </div>
+
+                <!-- 2. Регіон/Діалект -->
                 <div class="form-group">
                     <select name="variants___VAR_IDX___senses___SENSE_IDX___geo" multiple placeholder="Регіон">
-                        {% for reg in back_data.get('regions', []) %}
-                        <option value="{{ reg.term }}">{{ reg.term }}</option>
-                        {% endfor %}
+                        {% for reg in back_data.get('regions', []) %}<option value="{{ reg.term }}">{{ reg.term }}
+                        </option>{% endfor %}
                     </select>
                 </div>
+
+                <!-- 3. Історична перспектива -->
                 <div class="form-group">
                     <select name="variants___VAR_IDX___senses___SENSE_IDX___style" placeholder="Істор. стиль">
                         <option value="">(Істор. стиль - не вказано)</option>
+                        {% set retro_style = (back_data.styles | selectattr('id', 'equalto', 'DOM-STYLE-RETROSPECTIVE')
+                        | first) %}
                         {% if retro_style %}
-                        {% for item in retro_style.children %}
-                        <option value="{{ item.abbr }}">{{ item.abbr }} - {{ item.term }}</option>
-                        {% endfor %}
+                        {% for item in retro_style.children %}<option value="{{ item.abbr }}">{{ item.abbr }} - {{
+                            item.term }}</option>{% endfor %}
                         {% endif %}
+                    </select>
+                </div>
+
+                <!-- 4. Інші ремарки (вульг., фам., перен. тощо) -->
+                <div class="form-group">
+                    <select name="variants___VAR_IDX___senses___SENSE_IDX___other_style" multiple
+                        placeholder="Інші ремарки">
+                        {% for main_style in back_data.styles %}
+                        {% if main_style.id not in ['DOM-STYLE-TERR', 'DOM-STYLE-RETROSPECTIVE'] %}
+                        <optgroup label="{{ main_style.term }}">
+                            {% for item in main_style.children %}
+                            <option value="{{ item.abbr }}">{{ item.abbr }} ({{ item.term }})</option>
+                            {% endfor %}
+                        </optgroup>
+                        {% endif %}
+                        {% endfor %}
                     </select>
                 </div>
             </div>

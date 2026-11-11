@@ -68,30 +68,62 @@
             {% if entry.homonym %}<sup>{{ entry.homonym }}</sup>{% endif %}
         </span>
 
-        {% if entry.german_orth %}
+{% if entry.german_orth %}
         <span style="font-size: 1.15rem; color: #444; margin-left: 12px; font-weight: normal;">
-            <span style="color:#888;">⇐</span>
-            {% if entry.german_form_usg_hist %}
-            {% set matched_lang = back_data.languages | selectattr('abbr', 'equalto', entry.german_form_usg_hist) |
-            first %}
-            {% set full_hist_title = matched_lang.term if matched_lang else entry.german_form_usg_hist %}
-            <i class="has-tooltip abbr-tag" title="{{ full_hist_title }}"
-                style="font-size: 0.88em; color: #666; margin-right: 3px; cursor: help;">{{ entry.german_form_usg_hist
-                }}</i>
+            
+            {# 1. МОВА-ПОСЕРЕДНИК (Перша зі стрілкою, альтернативні — в дужках з 'або') #}
+            {% if entry.mediator_chain %}
+                {% set first_med = entry.mediator_chain[0] %}
+                <span style="color:#888;">⇐</span>
+                <i class="has-tooltip abbr-tag" title="{{ first_med.full }}" style="font-size: 0.88em; color: #666; cursor: help;">{{ first_med.abbr }}</i>
+                {% if first_med.word %}
+                    <i style="color: #333; margin-right: 2px;">{{ first_med.word }}</i>
+                {% endif %}
+
+                {# Альтернативні посередники (2-й, 3-й) виводимо в дужках #}
+                {% if entry.mediator_chain|length > 1 %}
+                    <span style="font-size: 0.88em; color: #666;">
+                        (або&nbsp; 
+                        {%- for alt_med in entry.mediator_chain[1:] -%}
+                            <i class="has-tooltip abbr-tag" title="{{ alt_med.full }}" style="cursor: help;">{{ alt_med.abbr }}</i>
+                            {%- if alt_med.word %} <i>{{ alt_med.word }}</i>{% endif -%}
+                            {%- if not loop.last %}, або {% endif -%}
+                        {%- endfor -%}
+                        )
+                    </span>
+                {% endif %}
             {% endif %}
+
+{# 2. СТРІЛКА ДО НІМЕЦЬКОГО ЕТИМОНА #}
+            <span style="color:#888;">⇐</span>
+
+            {# Період німецької мови (нвн. / свн. тощо) #}
+            {% if entry.german_form_usg_hist %}
+                {% set matched_lang = back_data.languages | selectattr('abbr', 'equalto', entry.german_form_usg_hist) | first %}
+                {% set full_hist_title = matched_lang.term if matched_lang else entry.german_form_usg_hist %}
+                <i class="has-tooltip abbr-tag" title="{{ full_hist_title }}"
+                    style="font-size: 0.88em; color: #666; margin-right: 3px; cursor: help;">{{ entry.german_form_usg_hist }}</i>
+            {% else %}
+                <i class="has-tooltip abbr-tag" title="німецька мова"
+                    style="font-size: 0.88em; color: #666; margin-right: 3px; cursor: help;">нім.</i>
+            {% endif %}
+
+            {# Сам німецький етимон #}
             <b>{{ entry.german_orth }}</b>
+
+            {# Етимологія німецького етимона (напр. <- фр. auto) #}
             {% if entry.german_etym_info %}
-            <span style="font-size: 0.85em; color: #666; margin-left: 5px;">
-                (←
-                <span class="has-tooltip" title="{{ entry.german_etym_info.lang_full }}"
-                    style="border-bottom: 1px dotted #999;">
-                    {{ entry.german_etym_info.lang_abbr }}
+                <span style="font-size: 0.85em; color: #666; margin-left: 5px;">
+                    (←
+                    <span class="has-tooltip" title="{{ entry.german_etym_info.lang_full }}"
+                        style="border-bottom: 1px dotted #999;">
+                        {{ entry.german_etym_info.lang_abbr }}
+                    </span>
+                    <i>{{ entry.german_etym_info.text | safe }}</i>)
                 </span>
-                <i>{{ entry.german_etym_info.text | safe }}</i>)
-            </span>
             {% endif %}
         </span>
-        {% endif %}
+    {% endif %}
     </div>
 
     <div class="entry-actions" style="display: flex; gap: 5px; align-items: center; margin-left: 15px;">
@@ -280,6 +312,26 @@
                         {% for sense in var.senses %}
                         <li style="margin-bottom: 2px;">
                             {% if sense.time %}<i>{{ sense.time }}</i>&nbsp;{% endif %}
+                            {# РЕМАРКИ ТА СТИЛІ (рег., жарг., вульг. тощо) #}
+                            {% set meta_var = [] %}
+                            {% for rs in sense.region_style %}
+                            {% set full = back_data.style_info_map.get(rs, {}).get('full') or rs %}
+                            {% set dummy = meta_var.append('<span class="has-tooltip abbr-tag" title="' ~ full ~ '">' ~
+                                rs ~ '</span>') %}
+                            {% endfor %}
+                            {% for st in sense.style %}
+                            {% set full = back_data.style_info_map.get(st, {}).get('full') or st %}
+                            {% set dummy = meta_var.append('<span class="has-tooltip abbr-tag" title="' ~ full ~ '">' ~
+                                st ~ '</span>') %}
+                            {% endfor %}
+                            {% for geo_item in sense.geo_display %}
+                            {% set dummy = meta_var.append('<span class="has-tooltip abbr-tag"
+                                title="' ~ geo_item.full ~ '">' ~ geo_item.abbr ~ '</span>') %}
+                            {% endfor %}
+
+                            {% if meta_var %}
+                            <i>{{ meta_var | join(', ') | safe }}</i>&nbsp;
+                            {% endif %}
 
                             {# 1. СПЕРШУ УКРАЇНСЬКЕ ТЛУМАЧЕННЯ #}
                             {% if sense.def_html %}
@@ -313,6 +365,26 @@
                     {% else %}
                     {% set single_sense = var.senses[0] %}
                     {% if single_sense.time %}&nbsp;<i>{{ single_sense.time }}</i>{% endif %}
+                    {# РЕМАРКИ ТА СТИЛІ (рег., жарг., вульг. тощо) #}
+                    {% set meta_var = [] %}
+                    {% for rs in single_sense.region_style %}
+                    {% set full = back_data.style_info_map.get(rs, {}).get('full') or rs %}
+                    {% set dummy = meta_var.append('<span class="has-tooltip abbr-tag" title="' ~ full ~ '">' ~ rs ~
+                        '</span>') %}
+                    {% endfor %}
+                    {% for st in single_sense.style %}
+                    {% set full = back_data.style_info_map.get(st, {}).get('full') or st %}
+                    {% set dummy = meta_var.append('<span class="has-tooltip abbr-tag" title="' ~ full ~ '">' ~ st ~
+                        '</span>') %}
+                    {% endfor %}
+                    {% for geo_item in single_sense.geo_display %}
+                    {% set dummy = meta_var.append('<span class="has-tooltip abbr-tag" title="' ~ geo_item.full ~ '">' ~
+                        geo_item.abbr ~ '</span>') %}
+                    {% endfor %}
+
+                    {% if meta_var %}
+                    &nbsp;<i>{{ meta_var | join(', ') | safe }}</i>
+                    {% endif %}
 
                     {# 1. СПЕРШУ УКРАЇНСЬКЕ ТЛУМАЧЕННЯ ЧЕРЕЗ ТИРЕ #}
                     {% if single_sense.def_html %}
@@ -403,9 +475,10 @@
             {% if entry.lang_sourse %}
             <span style="color: #666; font-size: 0.85em; margin-left: 6px;">
                 ({{ _('питоме') if entry.lang_sourse == 'native'
+                else (_('калька') if entry.lang_sourse == 'calque'
                 else (_('гібридне запозичення') if entry.lang_sourse == 'hybrid'
                 else (_('зворотне запозичення') if entry.lang_sourse == 'reverse'
-                else _('запозичення'))) }})
+                else _('запозичення')))) }})
             </span>
             {% endif %}
         </div>
