@@ -273,37 +273,70 @@
                                         id="german_stress" type="text" name="german_stress" /></div>
                             </div>
                             <div class="grid-row-3">
+                                <!-- 1. Період -->
                                 <div class="form-group">
                                     <label for="german_form_usg_hist">{{ _('Період') }}</label>
                                     <select id="german_form_usg_hist" name="german_form_usg_hist" style="height: 36px;">
                                         <option value="">(не вказано)</option>
                                         {% for lang in back_data.languages %}
-                                        {# Фільтруємо німецькі періоди та діалекти за кодом мови (починається з de) або
-                                        за абревіатурою #}
                                         {% if (lang.code and lang.code.startswith('de')) or (lang.abbr in ['нвн.',
-                                        'свн.', 'двн.', 'ранньонвн.', 'снн.', 'нім.']) %}
-                                        <option value="{{ lang.abbr }}" {% if entry.german_form_usg_hist==lang.abbr
-                                            %}selected{% endif %}>
-                                            {{ lang.abbr }} ({{ lang.term }})
-                                        </option>
+                                        'свн.', 'двн.', 'ранньонвн.', 'снжн.', 'нім.']) %}
+                                        <option value="{{ lang.abbr }}">{{ lang.abbr }} ({{ lang.term }})</option>
                                         {% endif %}
                                         {% endfor %}
                                     </select>
                                 </div>
-                                <div class="grid-row-2">
-                                    <div class="form-group"><label>{{ _('Регіон/Діалект') }}</label><select
-                                            id="german_head_geo" name="german_head_geo" multiple>{% for reg in
-                                            back_data.get('regions', []) %}<option value="{{ reg.term }}">{{ reg.term }}
-                                            </option>{% endfor %}</select></div>
-                                    <div class="form-group"><label>{{ _('Істор. перспектива') }}</label><select
-                                            id="german_head_style" name="german_head_style">
-                                            <option value="">{{ _('(не вказано)') }}</option>{% if retro_style %}{% for
-                                            item
-                                            in retro_style.children %}<option value="{{ item.abbr }}">{{ item.term }}
-                                                ({{
-                                                item.abbr }})</option>{% endfor %}{% endif %}
+
+                                <!-- 2. ПОХОДЖЕННЯ НІМЕЦЬКОГО СЛОВА (ПЕРЕНЕСЕНО СЮДИ) -->
+                                <div class="form-group">
+                                    <label for="lang_sourse">{{ _('Походження (De)') }}</label>
+                                    <select id="lang_sourse" name="lang_sourse" style="height: 36px;">
+                                        <option value="">-</option>
+                                        <option value="native">{{ _('питоме') }}</option>
+                                        <option value="borrowing">{{ _('запозичення') }}</option>
+                                        <option value="calque">{{ _('калька') }}</option>
+                                        <option value="hybrid">{{ _('гібридне') }}</option>
+                                        <option value="reverse">{{ _('зворотне запозичення') }}</option>
+                                    </select>
+                                </div>
+
+                                <!-- 3. Час фіксації -->
+                                <div class="form-group">
+                                    <label>{{ _('Час фіксації') }}</label>
+                                    <input type="text" name="german_head_time" />
+                                </div>
+                            </div>
+
+                            <!-- Жовтий блок для етимона німецького слова (теж переїжджає сюди) -->
+                            <div id="conditional-borrowing-fields"
+                                style="display: none; background: #fdfae9; border: 1px solid #fae8a4; padding: 10px; border-radius: 4px; margin-top: 10px; margin-bottom: 10px;">
+                                <div class="grid-row-2" style="grid-template-columns: 2fr 1fr; margin-bottom: 5px;">
+                                    <div class="form-group"><label>{{ _('Етимон (джерело нім. слова)') }}</label><input
+                                            type="text" name="german_etym_borrowed" placeholder="напр. busto" /></div>
+                                    <div class="form-group"><label>{{ _('Мова етимона') }}</label><select
+                                            name="german_etym_borrowed_lang">
+                                            <option value="">-</option>{% for lang in back_data.languages %}<option
+                                                value="{{ lang.code }}">{{ lang.term }}</option>{% endfor %}
                                         </select></div>
                                 </div>
+                                <div id="alter-german-donors-container"></div>
+                                <button type="button" id="add-alter-german-donor-btn" class="button small"
+                                    style="margin-top: 5px;">+ Alt Etymon</button>
+                            </div>
+                            <div class="grid-row-2">
+                                <div class="form-group"><label>{{ _('Регіон/Діалект') }}</label><select
+                                        id="german_head_geo" name="german_head_geo" multiple>{% for reg in
+                                        back_data.get('regions', []) %}<option value="{{ reg.term }}">{{ reg.term }}
+                                        </option>{% endfor %}</select></div>
+                                <div class="form-group"><label>{{ _('Істор. перспектива') }}</label><select
+                                        id="german_head_style" name="german_head_style">
+                                        <option value="">{{ _('(не вказано)') }}</option>{% if retro_style %}{% for
+                                        item
+                                        in retro_style.children %}<option value="{{ item.abbr }}">{{ item.term }}
+                                            ({{
+                                            item.abbr }})</option>{% endfor %}{% endif %}
+                                    </select></div>
+                            </div>
                         </fieldset>
 
                         <fieldset class="form-section" style="background-color: #fcfcfc;">
@@ -353,7 +386,7 @@
                 </fieldset>
 
                 <fieldset class="form-section">
-                    <legend>{{ _('Характеристика запозичення') }}</legend>
+                    <legend>{{ _('Характеристика запозичення в українську мову') }}</legend>
                     <div class="grid-row-3">
                         <div class="form-group"><label for="borrowing_type">{{ _('Тип') }}</label><select
                                 id="borrowing_type" name="borrowing_type">
@@ -377,55 +410,26 @@
                                 {% endfor %}{% endif %}
                             </select></div>
                     </div>
-                    <div class="grid-row-2">
-                        <div class="form-group">
-                            <label for="lang_sourse">{{ _('Походження') }}</label>
-                            <select id="lang_sourse" name="lang_sourse">
+
+                    <div id="mediator-fields" style="display: none; margin-top: 10px;">
+                        <label for="borrowing_mediator" style="font-size: 0.85em; color: #666; font-weight: 500;">{{
+                            _('Мова-посередник') }}</label>
+                        <div style="display: flex; gap: 5px;">
+                            <select id="borrowing_mediator" name="borrowing_mediator" style="flex-grow: 1;">
                                 <option value="">-</option>
-                                <option value="native" {% if entry.lang_sourse=='native' %}selected{% endif %}>{{
-                                    _('питоме') }}</option>
-                                <option value="borrowing" {% if entry.lang_sourse=='borrowing' %}selected{% endif %}>{{
-                                    _('запозичення') }}</option>
-                                <option value="calque" {% if entry.lang_sourse=='calque' %}selected{% endif %}>{{
-                                    _('калька') }}</option>
-                                <option value="hybrid" {% if entry.lang_sourse=='hybrid' %}selected{% endif %}>{{
-                                    _('гібридне') }}</option>
-                                <option value="reverse" {% if entry.lang_sourse=='reverse' %}selected{% endif %}>{{
-                                    _('зворотне запозичення') }}</option>
+                                {% for lang in back_data.languages %}
+                                <option value="{{ lang.term }}">{{ lang.term }}</option>
+                                {% endfor %}
                             </select>
+                            <button type="button" id="add-alternative-mediator-btn" class="button small">+</button>
                         </div>
-                        <div id="mediator-fields" style="display: none;"><label for="borrowing_mediator">{{
-                                _('Посередник') }}</label>
-                            <div style="display: flex; gap: 5px;"><select id="borrowing_mediator"
-                                    name="borrowing_mediator" style="flex-grow: 1;">
-                                    <option value="">-</option>{% for lang in back_data.languages %}<option
-                                        value="{{ lang.term }}">{{ lang.term }}</option>{% endfor %}
-                                </select><button type="button" id="add-alternative-mediator-btn"
-                                    class="button small">+</button></div>
-                            <div id="alternative-mediators-container"></div>
-                        </div>
+                        <div id="alternative-mediators-container"></div>
                     </div>
+
                     <div id="alter-donor-section" style="margin-top: 10px;">
-                        <div id="alter-donors-container"></div><button type="button" id="add-alter-donor-btn"
-                            class="button small" style="margin-top: 5px;">+ Alt Donor</button>
-                    </div>
-                    <div id="conditional-borrowing-fields"
-                        style="display: none; background: #fdfae9; padding: 10px; border-radius: 4px; margin-top: 10px;">
-                        <div class="grid-row-2" style="grid-template-columns: 2fr 1fr;">
-                            <div class="form-group"><label>{{ _('Етимон (джерело)') }}</label><input type="text"
-                                    name="german_etym_borrowed" placeholder="Etymon" /></div>
-                            <div class="form-group"><label>{{ _('Мова') }}</label><select
-                                    name="german_etym_borrowed_lang">
-                                    <option value="">-</option>{% for lang in back_data.languages %}<option
-                                        value="{{ lang.code }}">{{ lang.term }}</option>{% endfor %}
-                                </select></div>
-                        </div>
-                        <div id="alter-german-donors-container"></div><button type="button"
-                            id="add-alter-german-donor-btn" class="button small" style="margin-top: 5px;">+ Alt
-                            Etymon</button>
-                        <div class="form-group" style="margin-top: 10px;"><label for="etym_comment">{{ _('Коментар')
-                                }}</label><textarea id="etym_comment" class="markdown-editor" name="etym_comment"
-                                rows="2" style="min-height: 50px;"></textarea></div>
+                        <div id="alter-donors-container"></div>
+                        <button type="button" id="add-alter-donor-btn" class="button small" style="margin-top: 5px;">+
+                            Alt Donor</button>
                     </div>
                 </fieldset>
 

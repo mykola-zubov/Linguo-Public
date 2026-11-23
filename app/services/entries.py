@@ -850,6 +850,24 @@ def parse_entry_data(entry_element, root):
             
     data['mediator_chain'] = mediator_chain
 
+    # Формування даних альтернативних мов-донорів для шапки (напр. або рум. handralău)
+    alter_donor_chain = []
+    if data.get('alter_donors'):
+        for donor_lang in data['alter_donors']:
+            donor_abbr = lang_term_map.get(donor_lang, {}).get('abbr') or donor_lang
+            donor_full = lang_term_map.get(donor_lang, {}).get('full') or donor_lang
+            
+            # Шукаємо слово цієї мови серед відповідників статті
+            matching_equiv = next((eq['word'] for eq in data['equivalents'] if eq.get('lang_display') == donor_abbr or eq.get('lang_full') == donor_full), None)
+            
+            alter_donor_chain.append({
+                'abbr': donor_abbr,
+                'full': donor_full,
+                'word': matching_equiv
+            })
+            
+    data['alter_donor_chain'] = alter_donor_chain
+
     return data
 
 

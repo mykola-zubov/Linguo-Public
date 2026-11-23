@@ -392,71 +392,79 @@ document.addEventListener('DOMContentLoaded', function () {
             <button type="button" class="delete-item-btn" title="Видалити значення" style="top: 8px; right: 8px;">×</button>
             <h4 style="margin-top: 0; margin-bottom: 10px; color: #333;">Значення #${i + 1}</h4>
             
-            <div class="form-group" style="margin-bottom: 15px;">
+            <!-- 1. ДЕФІНІЦІЯ -->
+            <div class="form-group" style="margin-bottom: 12px;">
                 <textarea id="senses_${i}_definition" class="markdown-editor" name="senses___${i}___definition" placeholder="Тлумачення значення (дефініція)..."></textarea>
             </div>
 
-            <div class="form-row">
-                <div class="form-group form-group--compact">
-                    <label>Час фіксації</label>
-                    <input id="senses_${i}_time" type="text" name="senses___${i}___time" value="" placeholder="XIX ст.">
+            <!-- 2. КОМПАКТНА СІТКА ХАРАКТЕРИСТИК (В ОДИН РЯДОК) -->
+            <div style="display: grid; grid-template-columns: 1fr 1.5fr 2fr; gap: 10px; margin-bottom: 10px;">
+                <div class="form-group">
+                    <label style="font-size: 0.8em;">Час фіксації</label>
+                    <input id="senses_${i}_time" type="text" name="senses___${i}___time" value="" placeholder="XIX ст." style="height: 34px;">
                 </div>
-                <div class="form-group form-group--compact">
-                    <label>Тер. вживання</label>
-                    <select id="senses_${i}_region" name="senses___${i}___region">
+                <div class="form-group">
+                    <label style="font-size: 0.8em;">Тер. вживання</label>
+                    <select id="senses_${i}_region" name="senses___${i}___region" style="height: 34px;">
                         <option value="">(не вказано)</option>
                         ${(window.back_data.styles.find(s => s.id === 'DOM-STYLE-TERR')?.children || []).map(item => `<option value="${item.term}">${item.term}</option>`).join('')}
                     </select>
                 </div>
-                <div class="form-group form-group--compact">
-                    <label>Регіон/Діалект</label>
-                    <select id="senses_${i}_geo" name="senses___${i}___geo" multiple>
+                <div class="form-group">
+                    <label style="font-size: 0.8em;">Регіон/Діалект</label>
+                    <select id="senses_${i}_geo" name="senses___${i}___geo" multiple placeholder="Регіон">
                         ${getDialectOptionsHTML()}
-                    </select>
-                </div>
-                <div class="form-group form-group--main">
-                    <label>Ідеографічний домен</label>
-                    <select id="senses_${i}_domain" name="senses___${i}___domain" multiple>
-                        ${(window.domainData || []).map(d => `<optgroup label="${d.term}">${d.children.map(s => `<option value="${s.term}">${s.term}</option>`).join('')}</optgroup>`).join('')}
                     </select>
                 </div>
             </div>
 
-            <fieldset class="form-section-inner" style="margin-top: 10px; margin-bottom: 12px; background: #fff;">
-                <legend style="font-size: 0.9em; font-weight: 600; color: #555;">Стилістичні характеристики</legend>
-                <div class="form-row">${stylesHTML}</div>
+            <div class="form-group" style="margin-bottom: 10px;">
+                <label style="font-size: 0.8em;">Ідеографічний домен</label>
+                <select id="senses_${i}_domain" name="senses___${i}___domain" multiple placeholder="Домени">
+                    ${(window.domainData || []).map(d => `<optgroup label="${d.term}">${d.children.map(s => `<option value="${s.term}">${s.term}</option>`).join('')}</optgroup>`).join('')}
+                </select>
+            </div>
+
+            <!-- 3. СТИЛІСТИЧНІ ХАРАКТЕРИСТИКИ (Компактна сітка) -->
+            <fieldset class="form-section-inner" style="margin-top: 5px; margin-bottom: 10px; background: #fff; padding: 10px;">
+                <legend style="font-size: 0.85em; font-weight: 600; color: #555; margin-bottom: 5px;">Стилістичні характеристики</legend>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                    ${stylesHTML}
+                </div>
             </fieldset>
             
-            <div class="form-row compact-row" style="margin-top: 5px; margin-bottom: 15px; align-items: flex-end;">
+            <!-- 4. ДЖЕРЕЛО ТА ПОСИЛАННЯ -->
+            <div class="form-row compact-row" style="margin-top: 5px; margin-bottom: 12px; align-items: flex-end;">
                 <div class="form-group" style="width: 25%;">
                     <label style="font-size: 0.8em;">Джерело</label>
-                    <select name="senses___${i}___def_source_abbr" style="height: 36px; width: 100%;">
+                    <select name="senses___${i}___def_source_abbr" style="height: 34px; width: 100%;">
                         <option value="">(Джерело)</option>
                         ${window.biblData ? window.biblData.map(b => `<option value="${b.abbr}" title="${b.title}">${b.abbr}</option>`).join('') : ''}
                     </select>
                 </div>
                 <div class="form-group" style="width: 50%;">
                     <label style="font-size: 0.8em;">URL</label>
-                    <input type="text" name="senses___${i}___def_source_url" placeholder="https://..." value="">
+                    <input type="text" name="senses___${i}___def_source_url" placeholder="https://..." value="" style="height: 34px;">
                 </div>
                 <div class="form-group" style="width: 25%; display: flex; gap: 5px;">
                     <div style="flex-grow: 1;">
                         <label style="font-size: 0.8em;">Дата звернення</label>
-                        <input type="text" name="senses___${i}___def_source_date" class="date-input" placeholder="DD.MM.YYYY" value="">
+                        <input type="text" name="senses___${i}___def_source_date" class="date-input" placeholder="DD.MM.YYYY" value="" style="height: 34px;">
                     </div>
-                    <button type="button" class="button set-today-btn" title="Сьогодні" style="height: 38px; margin-top: auto;">📅</button>
+                    <button type="button" class="button set-today-btn" title="Сьогодні" style="height: 34px; margin-top: auto;">📅</button>
                 </div>
             </div>
 
-            <div class="sub-item-group" id="senses-translations-container-${i}">
-                <label style="font-weight: 600;">Переклади:</label>
+            <!-- 5. ПЕРЕКЛАДИ ТА ПРИКЛАДИ -->
+            <div class="sub-item-group" id="senses-translations-container-${i}" style="margin-bottom: 5px;">
+                <label style="font-size: 0.85em; font-weight: 600;">Переклади:</label>
             </div>
-            <button type="button" class="add-item-btn add-sense-translation-btn" data-sense-index="${i}">➕ Додати переклад</button>
+            <button type="button" class="button small add-item-btn add-sense-translation-btn" data-sense-index="${i}" style="margin-bottom: 8px;">➕ Додати переклад</button>
 
-            <div class="sub-item-group" id="examples-container-${i}" style="margin-top: 10px;">
-                <label style="font-weight: 600;">Ілюстративні приклади:</label>
+            <div class="sub-item-group" id="examples-container-${i}" style="margin-bottom: 5px;">
+                <label style="font-size: 0.85em; font-weight: 600;">Ілюстративні приклади:</label>
             </div>
-            <button type="button" class="add-item-btn add-example-btn" data-sense-index="${i}">➕ Додати приклад</button>
+            <button type="button" class="button small add-item-btn add-example-btn" data-sense-index="${i}">➕ Додати приклад</button>
         </div>`;
 
         senseCounter = createDynamicItem('senses-container', template, i, (newIndex, newItem) => {
@@ -596,75 +604,78 @@ document.addEventListener('DOMContentLoaded', function () {
               <button type="button" class="delete-item-btn" title="Видалити значення" style="top: 8px; right: 8px;">×</button>
               <h4 style="margin-top: 0; margin-bottom: 10px; color: #0056b3;">Німецьке значення #${i + 1}</h4>
               
-              <div class="form-group" style="margin-bottom: 15px;">
+              <div class="form-group" style="margin-bottom: 12px;">
                   <textarea id="german_senses_${i}_definition" class="markdown-editor" name="german_senses___${i}___definition" placeholder="Definition (Ger.)..."></textarea>
               </div>
 
-              <div class="form-row">
-                   <div class="form-group form-group--compact">
-                      <label>Час фіксації</label>
-                      <input id="german_senses_${i}_time" type="text" name="german_senses___${i}___time" value="" placeholder="mhd. / nhd.">
+              <div style="display: grid; grid-template-columns: 1fr 1.5fr 2fr; gap: 10px; margin-bottom: 10px;">
+                   <div class="form-group">
+                      <label style="font-size: 0.8em;">Час фіксації</label>
+                      <input id="german_senses_${i}_time" type="text" name="german_senses___${i}___time" value="" placeholder="mhd. / nhd." style="height: 34px;">
                   </div>
-                  <div class="form-group form-group--compact">
-                    <label>Тер. вживання</label>
-                    <select id="german_senses_${i}_region" name="german_senses___${i}___region">
+                  <div class="form-group">
+                    <label style="font-size: 0.8em;">Тер. вживання</label>
+                    <select id="german_senses_${i}_region" name="german_senses___${i}___region" style="height: 34px;">
                         <option value="">(не вказано)</option>
                         ${(window.back_data.styles.find(s => s.id === 'DOM-STYLE-TERR')?.children || []).map(item => `<option value="${item.term}">${item.term}</option>`).join('')}
                     </select>
                   </div>
-                  <div class="form-group form-group--compact">
-                      <label>Регіон/Діалект</label>
-                      <select id="german_senses_${i}_geo" name="german_senses___${i}___geo" multiple>
+                  <div class="form-group">
+                      <label style="font-size: 0.8em;">Регіон/Діалект</label>
+                      <select id="german_senses_${i}_geo" name="german_senses___${i}___geo" multiple placeholder="Регіон">
                           ${getDialectOptionsHTML()}
-                      </select>
-                  </div>
-                  <div class="form-group form-group--main">
-                      <label>Ідеографічний домен</label>
-                      <select id="german_senses_${i}_domain" name="german_senses___${i}___domain" multiple>
-                          ${(window.domainData || []).map(main_domain => `
-                              <optgroup label="${main_domain.term}">
-                                  ${main_domain.children.map(sub_domain => `<option value="${sub_domain.term}">${sub_domain.term}</option>`).join('')}
-                              </optgroup>
-                          `).join('')}
                       </select>
                   </div>
               </div>
 
-              <fieldset class="form-section-inner" style="margin-top: 10px; margin-bottom: 12px; background: #fff;">
-                  <legend style="font-size: 0.9em; font-weight: 600; color: #555;">Стилістичні характеристики</legend>
-                  <div class="form-row">${stylesHTML}</div>
+              <div class="form-group" style="margin-bottom: 10px;">
+                  <label style="font-size: 0.8em;">Ідеографічний домен</label>
+                  <select id="german_senses_${i}_domain" name="german_senses___${i}___domain" multiple placeholder="Домени">
+                      ${(window.domainData || []).map(main_domain => `
+                          <optgroup label="${main_domain.term}">
+                              ${main_domain.children.map(sub_domain => `<option value="${sub_domain.term}">${sub_domain.term}</option>`).join('')}
+                          </optgroup>
+                      `).join('')}
+                  </select>
+              </div>
+
+              <fieldset class="form-section-inner" style="margin-top: 5px; margin-bottom: 12px; background: #fff; padding: 10px;">
+                  <legend style="font-size: 0.85em; font-weight: 600; color: #555; margin-bottom: 5px;">Стилістичні характеристики</legend>
+                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                      ${stylesHTML}
+                  </div>
               </fieldset>
               
-              <div class="form-row compact-row" style="margin-top: 5px; margin-bottom: 15px; align-items: flex-end;">
+              <div class="form-row compact-row" style="margin-top: 5px; margin-bottom: 12px; align-items: flex-end;">
                   <div class="form-group" style="width: 25%;">
                       <label style="font-size: 0.8em;">Джерело</label>
-                      <select name="german_senses___${i}___def_source_abbr" style="height: 36px; width: 100%;">
+                      <select name="german_senses___${i}___def_source_abbr" style="height: 34px; width: 100%;">
                         <option value="">(Джерело)</option>
                         ${window.biblData ? window.biblData.map(b => `<option value="${b.abbr}" title="${b.title}">${b.abbr}</option>`).join('') : ''}
                       </select>
                   </div>
                   <div class="form-group" style="width: 50%;">
                       <label style="font-size: 0.8em;">URL</label>
-                      <input type="text" name="german_senses___${i}___def_source_url" placeholder="https://..." value="">
+                      <input type="text" name="german_senses___${i}___def_source_url" placeholder="https://..." value="" style="height: 34px;">
                   </div>
                   <div class="form-group" style="width: 25%; display: flex; gap: 5px;">
                     <div style="flex-grow: 1;">
                         <label style="font-size: 0.8em;">Дата звернення</label>
-                        <input type="text" name="german_senses___${i}___def_source_date" class="date-input" placeholder="DD.MM.YYYY" value="">
+                        <input type="text" name="german_senses___${i}___def_source_date" class="date-input" placeholder="DD.MM.YYYY" value="" style="height: 34px;">
                     </div>
-                    <button type="button" class="button set-today-btn" title="Сьогодні" style="height: 38px; margin-top: auto;">📅</button>
+                    <button type="button" class="button set-today-btn" title="Сьогодні" style="height: 34px; margin-top: auto;">📅</button>
                   </div>
               </div>
 
-              <div class="sub-item-group" id="german-translations-container-${i}">
-                  <label style="font-weight: 600;">Український переклад дефініції:</label>
+              <div class="sub-item-group" id="german-translations-container-${i}" style="margin-bottom: 5px;">
+                  <label style="font-size: 0.85em; font-weight: 600;">Український переклад дефініції:</label>
               </div>
-              <button type="button" class="add-item-btn add-german-sense-translation-btn" data-sense-index="${i}">➕ Додати переклад</button>
+              <button type="button" class="button small add-item-btn add-german-sense-translation-btn" data-sense-index="${i}" style="margin-bottom: 8px;">➕ Додати переклад</button>
 
-              <div class="sub-item-group" id="german-examples-container-${i}" style="margin-top: 10px;">
-                  <label style="font-weight: 600;">Приклади (Ger.):</label>
+              <div class="sub-item-group" id="german-examples-container-${i}" style="margin-bottom: 5px;">
+                  <label style="font-size: 0.85em; font-weight: 600;">Приклади (Ger.):</label>
               </div>
-              <button type="button" class="add-item-btn add-german-example-btn" data-sense-index="${i}">➕ Додати приклад</button>
+              <button type="button" class="button small add-item-btn add-german-example-btn" data-sense-index="${i}">➕ Додати приклад</button>
           </div>`;
 
         germanSenseCounter = createDynamicItem('german-senses-container', template, i, (newIndex, newItem) => {
@@ -993,16 +1004,39 @@ document.addEventListener('DOMContentLoaded', function () {
         createDynamicItem('alternative-mediators-container', template, mediatorCounter++);
     }
 
-    function addAlterDonorItem(value = '') {
-        const template = `<div class="dynamic-list-item sub-item-block alter-donor-item"> <button type="button" class="delete-item-btn" title="Видалити">×</button> <input type="text" name="alter_donors" value="" placeholder="Альтернативна мова-джерело"> </div>`;
-        const container = document.getElementById('alter-donors-container');
-        const wrapper = document.createElement('div');
-        wrapper.innerHTML = template;
-        const newItem = wrapper.firstElementChild;
-        container.appendChild(newItem);
-        if (value) newItem.querySelector('input').value = value;
-        alterDonorCounter++;
-    }
+function addAlterDonorItem(value = '') {
+      // Формуємо алфавітний список мов із back_data
+      let optionsHTML = '<option value="">(Оберіть мову-донора)</option>';
+      if (window.back_data && window.back_data.languages) {
+          window.back_data.languages.forEach(lang => {
+              const langName = lang.term || lang.abbr;
+              const isSelected = (langName === value || lang.term === value) ? 'selected' : '';
+              optionsHTML += `<option value="${langName}" ${isSelected}>${lang.term}</option>`;
+          });
+      }
+
+      const template = `
+        <div class="dynamic-list-item sub-item-block alter-donor-item" style="display: flex; gap: 8px; align-items: center; margin-bottom: 6px;">
+            <button type="button" class="delete-item-btn" title="Видалити" style="position: static; color: #dc3545; font-size: 1.2em;">×</button>
+            <select name="alter_donors" style="height: 34px; flex-grow: 1; font-size: 0.9em;">
+                ${optionsHTML}
+            </select>
+        </div>`;
+
+      const container = document.getElementById('alter-donors-container');
+      if (!container) return;
+
+      const wrapper = document.createElement('div');
+      wrapper.innerHTML = template;
+      const newItem = wrapper.firstElementChild;
+      container.appendChild(newItem);
+
+      if (value) {
+          const select = newItem.querySelector('select[name="alter_donors"]');
+          if (select) select.value = value;
+      }
+      alterDonorCounter++;
+  }
 
     function addAlterGermanDonorItem(item = null) {
         const templateNode = document.getElementById('alter-german-donor-template');
@@ -1045,43 +1079,43 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-document.body.addEventListener('change', function (e) {
-      const isSourceSelect =
-          e.target.classList.contains('equiv-source-select') ||
-          (e.target.name && (
-              e.target.name.includes('def_source_abbr') ||
-              e.target.name.includes('source_abbr') ||
-              e.target.name.includes('___source') ||
-              e.target.name.includes('defs')
-          ));
+    document.body.addEventListener('change', function (e) {
+        const isSourceSelect =
+            e.target.classList.contains('equiv-source-select') ||
+            (e.target.name && (
+                e.target.name.includes('def_source_abbr') ||
+                e.target.name.includes('source_abbr') ||
+                e.target.name.includes('___source') ||
+                e.target.name.includes('defs')
+            ));
 
-      if (isSourceSelect && e.target.tagName === 'SELECT') {
-          const selectedOption = e.target.options[e.target.selectedIndex];
-          const val = selectedOption ? (selectedOption.value || selectedOption.text) : e.target.value;
-          
-          // 1. Синхронізуємо джерело в підсумкову "Бібліографію"
-          syncSourceToBibliography(val);
+        if (isSourceSelect && e.target.tagName === 'SELECT') {
+            const selectedOption = e.target.options[e.target.selectedIndex];
+            const val = selectedOption ? (selectedOption.value || selectedOption.text) : e.target.value;
 
-          // 2. АВТОПІДСТАНОВКА URL ТА ДАТИ ДЛЯ СУМ-20 (ПІД ЧАС БЛЕКАУТІВ)
-          if (val.includes('СУМ-20')) {
-              const block = e.target.closest('.sense-block');
-              if (block) {
-                  const urlInput = block.querySelector('input[name*="def_source_url"]');
-                  const dateInput = block.querySelector('input[name*="def_source_date"]');
-                  const ukrWord = document.getElementById('orth') ? document.getElementById('orth').value.trim().replace('\u0301', '') : '';
+            // 1. Синхронізуємо джерело в підсумкову "Бібліографію"
+            syncSourceToBibliography(val);
 
-                  // Якщо поле URL порожнє — самі формуємо офіційний лінк СУМ-20
-                  if (urlInput && !urlInput.value && ukrWord) {
-                      urlInput.value = `https://sum20ua.com/?searchWord=${encodeURIComponent(ukrWord)}`;
-                  }
-                  // Якщо дата не стоїть — автоматично ставимо сьогоднішню дату
-                  if (dateInput && !dateInput.value) {
-                      dateInput.value = getTodayDate();
-                  }
-              }
-          }
-      }
-  });
+            // 2. АВТОПІДСТАНОВКА URL ТА ДАТИ ДЛЯ СУМ-20 (ПІД ЧАС БЛЕКАУТІВ)
+            if (val.includes('СУМ-20')) {
+                const block = e.target.closest('.sense-block');
+                if (block) {
+                    const urlInput = block.querySelector('input[name*="def_source_url"]');
+                    const dateInput = block.querySelector('input[name*="def_source_date"]');
+                    const ukrWord = document.getElementById('orth') ? document.getElementById('orth').value.trim().replace('\u0301', '') : '';
+
+                    // Якщо поле URL порожнє — самі формуємо офіційний лінк СУМ-20
+                    if (urlInput && !urlInput.value && ukrWord) {
+                        urlInput.value = `https://sum20ua.com/Entry/index?searchWord=${encodeURIComponent(ukrWord)}`;
+                    }
+                    // Якщо дата не стоїть — автоматично ставимо сьогоднішню дату
+                    if (dateInput && !dateInput.value) {
+                        dateInput.value = getTodayDate();
+                    }
+                }
+            }
+        }
+    });
 
     // ============================================================
     // 12. POPULATE & FORM SUBMIT
