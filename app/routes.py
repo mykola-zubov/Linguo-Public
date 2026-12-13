@@ -141,25 +141,41 @@ def entry_matches_query(entry_el, query_str, root):
                 if not target_text:
                     return False
                 clean_target = target_text.lower().replace('\u0301', '').strip()
-                # Гасло починається з пошукового запиту
+                
+                # 1. Пряма перевірка
                 if clean_target.startswith(val):
                     return True
-                # Якщо гасло складається з кількох слів (наприклад, "новий вал")
-                words = clean_target.replace('-', ' ').replace(',', ' ').replace('/', ' ').split()
-                return any(w.startswith(val) for w in words if w)
+                
+                # 2. Перевірка без лінгвістичних зірочок (*) та знаків питання (?) на початку
+                clean_no_star = clean_target.lstrip('*?~ ')
+                if clean_no_star.startswith(val):
+                    return True
 
-            # А. Перевірка ВИКЛЮЧНО української головної леми
+                # 3. Перевірка окремих слів (якщо гасло через кому або пробіл)
+                words = clean_target.replace('-', ' ').replace(',', ' ').replace('/', ' ').split()
+                return any(w.lstrip('*?~ ').startswith(val) for w in words if w)
+
+# А. Перевірка української леми
             uk_node = entry_el.find("tei:form[@type='lemma']/tei:orth", NS)
             if uk_node is not None and uk_node.text:
                 if is_headword_match(uk_node.text):
                     token_matched = True
 
-            # Б. Перевірка ВИКЛЮЧНО німецького головного етимона
+            # Б. Перевірка німецького етимона
             if not token_matched:
                 de_node = entry_el.find(".//tei:etym[@type='german']/tei:form/tei:orth", NS)
                 if de_node is not None and de_node.text:
                     if is_headword_match(de_node.text):
                         token_matched = True
+
+            # В. ПЕРЕВІРКА СПРОСТОВАНОГО ЕТИМОНА
+            if not token_matched:
+                false_node = entry_el.find(".//tei:etym[@type='german']/tei:note[@type='false_etym']", NS)
+                if false_node is not None and false_node.text:
+                    if is_headword_match(false_node.text):
+                        token_matched = True
+
+
 
         if not token_matched:
             return False
@@ -243,9 +259,12 @@ def index():
     for e in all_entries:
         for item in parse_entry_header(e, target_lang=lang):
             if item.get('orth'):
-                first_char = item['orth'][0].upper()
-                if first_char.isalpha():
-                    letters_set.add(first_char)
+                # Очищаємо службові позначки типу [хибн.] для літер
+                clean_orth = item['orth'].split('[')[0].strip()
+                if clean_orth:
+                    first_char = clean_orth[0].upper()
+                    if first_char.isalpha():
+                        letters_set.add(first_char)
 
     alphabet = sorted(list(letters_set), key=locale.strxfrm)
 

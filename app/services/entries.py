@@ -67,7 +67,7 @@ def format_translation_text(text, back_data):
 def parse_entry_header(entry_element, target_lang='uk'):
     """
     Легковаговий парсер для списків та пошуку.
-    Якщо в німецькому етимоні кілька слів через кому, повертає записи для кожного з них.
+    target_lang: 'uk' або 'de'.
     """
     if entry_element is None:
         return []
@@ -86,37 +86,46 @@ def parse_entry_header(entry_element, target_lang='uk'):
         if form_var.text:
             variants.append({'orth': form_var.text.strip()})
 
-    # 1. РЕЖИМ УКРАЇНСЬКОЇ МОВИ (UK) - строго один запис
+    # 1. РЕЖИМ УКРАЇНСЬКОЇ МОВИ (UK) - повертаємо українське слово як основне для списку
     if target_lang != 'de':
         if not uk_orth:
             return []
         return [{
             'id': e_id,
             'status': status,
-            'orth': uk_orth,
+            'orth': uk_orth,          # Обов'язково українська лема!
             'uk_orth': uk_orth,
             'variants': variants
         }]
 
-    # 2. РЕЖИМ НІМЕЦЬКОЇ МОВИ (DE)
+    # 2. РЕЖИМ НІМЕЦЬКОЇ МОВИ (DE) - німецький етимон (+ хибний етимон, якщо є)
+    results = []
+    
     de_node = entry_element.find(".//tei:etym[@type='german']/tei:form/tei:orth", NS)
     de_orth_raw = de_node.text.strip() if de_node is not None and de_node.text else ""
 
-    if not de_orth_raw:
-        return []
+    if de_orth_raw:
+        de_words = [w.strip() for w in de_orth_raw.split(',') if w.strip()]
+        for word in de_words:
+            results.append({
+                'id': e_id,
+                'status': status,
+                'orth': word,          # Німецьке слово для німецького списку
+                'uk_orth': uk_orth,
+                'variants': variants
+            })
 
-    # Розбиваємо за комою, якщо вказано кілька слів (напр. "Rindsauge, Ochsenauge")
-    de_words = [w.strip() for w in de_orth_raw.split(',') if w.strip()]
-    results = []
-
-    for word in de_words:
-        results.append({
-            'id': e_id,
-            'status': status,
-            'orth': word,          # Конкретне німецьке слово для сортування (напр. Ochsenauge)
-            'uk_orth': uk_orth,
-            'variants': variants
-        })
+    # Додаємо спростований етимон з міткою [хибн.]
+    false_etym = (entry_element.findtext(".//tei:etym[@type='german']/tei:note[@type='false_etym']", default="", namespaces=NS) or "").strip()
+    if false_etym:
+        for f_word in [w.strip() for w in false_etym.split(',') if w.strip()]:
+            results.append({
+                'id': e_id,
+                'status': status,
+                'orth': f"{f_word} [хибн.]",
+                'uk_orth': uk_orth,
+                'variants': variants
+            })
 
     return results
 
@@ -330,16 +339,26 @@ def parse_entry_data(entry_element, root):
                             sense_item['geo_display'].append({'abbr': info['abbr'], 'full': info['full']})
                         else:
                             sense_item['geo_display'].append({'abbr': val, 'full': val})
-                    elif usg_type == 'style':
+                elif usg_type == 'style':
                         if val in terr_style_abbrs:
                             sense_item['region_style'].append(val)
                         else:
-                            # Додаємо і в загальні стилі (для перегляду),
-                            # і в other_style (для селектора форми редагування!)
+                            # Зберігаємо для загального показу
                             sense_item['style'].append(val)
-                            if 'other_style' not in sense_item:
-                                sense_item['other_style'] = []
-                            sense_item['other_style'].append(val)
+                            
+                            # Перевіряємо, чи це історична перспектива (арх., іст., заст.):
+                            retro_style = next((s for s in back_data.get('styles', []) if s.get('id') == 'DOM-STYLE-RETROSPECTIVE'), None)
+                            retro_abbrs = [item.get('abbr') for item in retro_style.get('children', [])] if retro_style else []
+                            
+                            # Розподіляємо по окремих полях для правильних селекторів у формі:
+                            if val in retro_abbrs:
+                                # Якщо це історичний стиль, він піде в селектор "Історична перспектива"
+                                sense_item['style_retro'] = val
+                            else:
+                                # Якщо це галузева ремарка (метал., гірн. тощо), вона піде в селектор "Інші ремарки"
+                                if 'other_style' not in sense_item:
+                                    sense_item['other_style'] = []
+                                sense_item['other_style'].append(val)
             
             ref = var_sense.find("tei:ref[@type='source']", NS)
             if ref is not None:
@@ -499,6 +518,22 @@ def parse_entry_data(entry_element, root):
             lang_code = cit_el.get(xml_lang_attr)
             
             region_val = cit_el.findtext("tei:usg[@type='region']", default="", namespaces=NS)
+# Зчитуємо стиль та галузеві ремарки відповідника
+            retro_style_cat = next((s for s in back_data.get('styles', []) if s.get('id') == 'DOM-STYLE-RETROSPECTIVE'), None)
+            retro_abbrs = [item.get('abbr') for item in retro_style_cat.get('children', [])] if retro_style_cat else ['заст.', 'арх.', 'іст.']
+
+            style_val = ""
+            other_style_val = ""
+            all_styles = []
+
+            for u in cit_el.findall("tei:usg[@type='style']", NS):
+                if u.text:
+                    txt = u.text.strip()
+                    all_styles.append(txt)
+                    if txt in retro_abbrs:
+                        style_val = txt
+                    else:
+                        other_style_val = txt
             pos_val = ""
             gram_grp_equiv = cit_el.find("tei:gramGrp", NS)
             if gram_grp_equiv is not None:
@@ -520,6 +555,9 @@ def parse_entry_data(entry_element, root):
                 "word": word,
                 "region": region_val,
                 "pos": pos_val,
+                "style": style_val,
+                "other_style": other_style_val,
+                "all_styles": all_styles,
                 "defs": defs_list
             })
 
@@ -536,6 +574,7 @@ def parse_entry_data(entry_element, root):
 
     etym_de = entry_element.find("tei:etym[@type='german']", NS)
     if etym_de is not None:
+        data['false_etym'] = get_text(etym_de, "tei:note[@type='false_etym']")
         form_de = etym_de.find("tei:form", NS)
         if form_de is not None:
             data.update({
@@ -1181,21 +1220,20 @@ def update_entry_from_form(entry_element, root, form_data):
     # --- Saving Equivalents ---
     equivalents_data = defaultdict(lambda: {'defs': defaultdict(dict)})
     
-    equiv_pattern = re.compile(
-        r'^equivalents___(\d+)___(lang|word|region|pos|defs___(\d+)___(text|source|source_abbr))$')
-    
     for key, value in form_data.items():
-        match = equiv_pattern.match(key)
-        if match:
-            idx = int(match.group(1))
-            field_type = match.group(2)
+        if not key.startswith('equivalents___'):
+            continue
             
-            if field_type in ['lang', 'word', 'region', 'pos']:
+        parts = key.split('___')
+        if len(parts) >= 3:
+            idx = int(parts[1])
+            field_type = parts[2]
+            
+            if field_type in ['lang', 'word', 'region', 'pos', 'style', 'other_style']:
                 equivalents_data[idx][field_type] = value
-            else:
-                # Поля дефініції
-                def_idx = int(match.group(3))
-                sub_field = match.group(4)
+            elif field_type == 'defs' and len(parts) >= 5:
+                def_idx = int(parts[3])
+                sub_field = parts[4]
                 equivalents_data[idx]['defs'][def_idx][sub_field] = value
 
     for i in sorted(equivalents_data.keys()):
@@ -1215,6 +1253,12 @@ def update_entry_from_form(entry_element, root, form_data):
             if val := equiv.get('pos'):
                 gg = ET.SubElement(cit, f"{{{NS['tei']}}}gramGrp")
                 ET.SubElement(gg, f"{{{NS['tei']}}}pos").text = val
+
+            # ЗБЕРІГАЄМО ІСТОРИЧНУ ТА ГАЛУЗЕВУ РЕМАРКУ:
+            if val := equiv.get('style'):
+                ET.SubElement(cit, f"{{{NS['tei']}}}usg", {'type': 'style'}).text = val
+            if val := equiv.get('other_style'):
+                ET.SubElement(cit, f"{{{NS['tei']}}}usg", {'type': 'style'}).text = val
 
 # ... всередині циклу for i in sorted(equivalents_data.keys()): ...
             
@@ -1253,7 +1297,7 @@ def update_entry_from_form(entry_element, root, form_data):
                     any(get(k) for k in ['lang_sourse', 'borrowing_mediator']) or \
                     form_data.getlist('borrowing_mediators') or \
                     form_data.getlist('alter_donors')
-    has_etym_notes = bool(get('etym_comment') or get('german_etym_borrowed'))
+    has_etym_notes = bool(get('etym_comment') or get('german_etym_borrowed') or get('false_etym'))
     
     # Також перевіряємо, чи є німецькі значення
     german_sense_keys = [k for k in form_data.keys() if 'german_senses___' in k]
@@ -1323,6 +1367,8 @@ def update_entry_from_form(entry_element, root, form_data):
         if etym_comment_md := get('etym_comment'):
             markdown_to_tei_note(etym_comment_md, ET.SubElement(
                 etym_de, f"{{{NS['tei']}}}note", {'type': 'etym_comment'}))
+        if val := get('false_etym'):
+            ET.SubElement(etym_de, f"{{{NS['tei']}}}note", {'type': 'false_etym'}).text = val   
 
         # --- German Senses ---
         german_senses_data = defaultdict(lambda: {

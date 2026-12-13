@@ -272,6 +272,15 @@
                                 <div class="form-group"><label for="german_stress">{{ _('Наголос') }}</label><input
                                         id="german_stress" type="text" name="german_stress" /></div>
                             </div>
+                            <!-- ПОЛЕ ДЛЯ СПРОСТОВАНОГО ЕТИМОНА -->
+                            <div class="form-group"
+                                style="margin-bottom: 12px; background: #fff5f5; border: 1px solid #fee2e2; padding: 6px 10px; border-radius: 4px;">
+                                <label for="false_etym" style="color: #b91c1c; font-size: 0.82rem; font-weight: 600;">
+                                    {{ _('Спростований / хибний етимон (напр. за ЕСУМ)') }}
+                                </label>
+                                <input id="false_etym" type="text" name="false_etym" value=""
+                                    placeholder="напр. Hartholz" style="height: 32px; border-color: #fca5a5;" />
+                            </div>
                             <div class="grid-row-3">
                                 <!-- 1. Період -->
                                 <div class="form-group">
@@ -280,7 +289,7 @@
                                         <option value="">(не вказано)</option>
                                         {% for lang in back_data.languages %}
                                         {% if (lang.code and lang.code.startswith('de')) or (lang.abbr in ['нвн.',
-                                        'свн.', 'двн.', 'ранньонвн.', 'снжн.', 'нім.']) %}
+                                        'свн.', 'двн.', 'ранньонвн.', 'снжн.', 'ннн.']) %}
                                         <option value="{{ lang.abbr }}">{{ lang.abbr }} ({{ lang.term }})</option>
                                         {% endif %}
                                         {% endfor %}
@@ -626,23 +635,28 @@
     </template>
 
     <template id="equivalent-template">
-        <div class="dynamic-list-item equivalent-block" style="padding: 8px; border-bottom: 1px solid #eee;">
-            <button type="button" class="delete-item-btn" style="top: 2px; right: 2px;">×</button>
-            <div style="display: flex; gap: 5px; margin-bottom: 5px; align-items: center;">
+        <div class="dynamic-list-item equivalent-block"
+            style="padding: 10px; border-bottom: 1px solid #dee2e6; margin-bottom: 10px; background: #fafafa; border-radius: 6px; position: relative;">
+            <button type="button" class="delete-item-btn" style="top: 4px; right: 4px;">×</button>
 
-                <!-- ВИБІР МОВИ ЗА НАЗВОЮ (СОРТОВАНИЙ СПИСОК) -->
-                <select name="equivalents___INDEX___lang" style="width: 140px; font-size: 0.9em;" title="Мова">
+            <!-- Рядок 1: Мова + Слово -->
+            <div style="display: flex; gap: 6px; margin-bottom: 6px; align-items: center; padding-right: 25px;">
+                <select name="equivalents___INDEX___lang" style="width: 140px; font-size: 0.9em; height: 34px;"
+                    title="Мова">
                     <option value="">(Оберіть мову)</option>
                     {% for lang in back_data.languages %}
                     <option value="{{ lang.code or lang.term }}">{{ lang.term }}</option>
                     {% endfor %}
                 </select>
-
-                <input name="equivalents___INDEX___word" type="text" placeholder="Word" required
-                    style="flex-grow: 1; font-weight: bold;" />
+                <input name="equivalents___INDEX___word" type="text" placeholder="Слово-відповідник" required
+                    style="flex-grow: 1; font-weight: bold; height: 34px;" />
             </div>
-            <div style="display: flex; gap: 5px; margin-bottom: 5px;">
-                <select name="equivalents___INDEX___region" style="width: 50%; font-size: 0.9em;">
+
+            <!-- Рядок 2: Сітка з 4-х характеристик (Регіон, PoS, Істор. стиль, Інші ремарки) -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px;">
+
+                <!-- 1. Тер. вживання (регіон) -->
+                <select name="equivalents___INDEX___region" style="font-size: 0.85em; height: 32px;">
                     <option value="">(Регіон - не вказано)</option>
                     {% set terr_style = (back_data.styles | selectattr('id', 'equalto', 'DOM-STYLE-TERR') | first) %}
                     {% if terr_style %}
@@ -651,7 +665,9 @@
                     {% endfor %}
                     {% endif %}
                 </select>
-                <select name="equivalents___INDEX___pos" style="width: 50%; font-size: 0.9em;">
+
+                <!-- 2. Частина мови (PoS) -->
+                <select name="equivalents___INDEX___pos" style="font-size: 0.85em; height: 32px;">
                     <option value="">(PoS - не вказано)</option>
                     {% set pos_category = (back_data.grammar | selectattr('id', 'equalto', 'DOM-GRAM-POS') | first) %}
                     {% if pos_category %}
@@ -660,11 +676,39 @@
                     {% endfor %}
                     {% endif %}
                 </select>
+
+                <!-- 3. ІСТОРИЧНА ПЕРСПЕКТИВА (НОВЕ: заст., арх.) -->
+                <select name="equivalents___INDEX___style" style="font-size: 0.85em; height: 32px;">
+                    <option value="">(Істор. стиль - не вказано)</option>
+                    {% set retro_style = (back_data.styles | selectattr('id', 'equalto', 'DOM-STYLE-RETROSPECTIVE') |
+                    first) %}
+                    {% if retro_style %}
+                    {% for item in retro_style.children %}
+                    <option value="{{ item.abbr }}">{{ item.abbr }} - {{ item.term }}</option>
+                    {% endfor %}
+                    {% endif %}
+                </select>
+
+                <!-- 4. ІНШІ РЕМАРКИ (НОВЕ: гірн., металург., спец.) -->
+                <select name="equivalents___INDEX___other_style" style="font-size: 0.85em; height: 32px;">
+                    <option value="">(Галузева ремарка - не вказано)</option>
+                    {% for main_style in back_data.styles %}
+                    {% if main_style.id not in ['DOM-STYLE-TERR', 'DOM-STYLE-RETROSPECTIVE'] %}
+                    <optgroup label="{{ main_style.term }}">
+                        {% for item in main_style.children %}
+                        <option value="{{ item.abbr }}">{{ item.abbr }} ({{ item.term }})</option>
+                        {% endfor %}
+                    </optgroup>
+                    {% endif %}
+                    {% endfor %}
+                </select>
             </div>
+
+            <!-- Дефініції значення -->
             <div class="sub-item-group" id="equiv-defs-container-__INDEX__"
-                style="margin-top: 5px; padding-left: 0; border: none;"></div>
+                style="margin-top: 6px; padding-left: 0; border: none;"></div>
             <button type="button" class="button small add-equiv-def-btn" data-equiv-index="__INDEX__"
-                style="padding: 2px 8px; font-size: 0.8em;">+ def</button>
+                style="padding: 2px 8px; font-size: 0.8em; margin-top: 4px;">+ def</button>
         </div>
     </template>
 

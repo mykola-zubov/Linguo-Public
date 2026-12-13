@@ -270,7 +270,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 const condFields = document.getElementById('conditional-borrowing-fields');
                 if (condFields) {
                     // Відкриваємо блок етимона для запозичення, гібрида та КАЛЬКИ:
-                    const shouldShow = ['borrowing', 'hybrid', 'calque'].includes(langSourceSel.value);
+                    const shouldShow = ['borrowing', 'hybrid', 'calque', 'reverse'].includes(langSourceSel.value);
                     condFields.style.display = shouldShow ? 'block' : 'none';
                 }
             };
@@ -786,6 +786,16 @@ document.addEventListener('DOMContentLoaded', function () {
             const timeInput = newItem.querySelector(`input[name*="time"]`);
             if (timeInput) timeInput.value = item.time || '';
 
+            const otherStyleSelect = newItem.querySelector(`select[name*="other_style"]`);
+            if (otherStyleSelect && item.other_style) {
+                const vals = Array.isArray(item.other_style) ? item.other_style : [item.other_style];
+                if (choicesInstances[otherStyleSelect.id]) {
+                    choicesInstances[otherStyleSelect.id].setChoiceByValue(vals);
+                } else {
+                    otherStyleSelect.value = vals[0] || '';
+                }
+            }
+
             const sourceSelect = newItem.querySelector(`select[name*="source"]`);
             if (sourceSelect && item.source) sourceSelect.value = item.source.id;
 
@@ -904,13 +914,21 @@ document.addEventListener('DOMContentLoaded', function () {
                     const wordInput = itemBlock.querySelector('input[name$="word"]');
                     const regionSelect = itemBlock.querySelector('select[name$="region"]');
                     const posSelect = itemBlock.querySelector('select[name$="pos"]');
+                    const styleSelect = itemBlock.querySelector('select[name$="style"]');
+                    const otherStyleSelect = itemBlock.querySelector('select[name$="other_style"]');
 
                     if (langSelect) langSelect.value = item.lang;
                     if (wordInput) wordInput.value = item.word;
                     if (regionSelect) regionSelect.value = item.region || '';
                     if (posSelect) posSelect.value = item.pos || '';
-
-                    if (item.defs) item.defs.forEach(def => addEquivDefItem(idx, def));
+                    if (styleSelect) styleSelect.value = item.style || '';
+                    if (otherStyleSelect) otherStyleSelect.value = item.other_style || item.style || '';
+                    if (item.defs) {
+                        item.defs.forEach(def => {
+                            // Передаємо весь об'єкт def (який містить текст та id джерела)
+                            addEquivDefItem(idx, def);
+                        });
+                    }
                 }
             }
         });
@@ -1004,18 +1022,18 @@ document.addEventListener('DOMContentLoaded', function () {
         createDynamicItem('alternative-mediators-container', template, mediatorCounter++);
     }
 
-function addAlterDonorItem(value = '') {
-      // Формуємо алфавітний список мов із back_data
-      let optionsHTML = '<option value="">(Оберіть мову-донора)</option>';
-      if (window.back_data && window.back_data.languages) {
-          window.back_data.languages.forEach(lang => {
-              const langName = lang.term || lang.abbr;
-              const isSelected = (langName === value || lang.term === value) ? 'selected' : '';
-              optionsHTML += `<option value="${langName}" ${isSelected}>${lang.term}</option>`;
-          });
-      }
+    function addAlterDonorItem(value = '') {
+        // Формуємо алфавітний список мов із back_data
+        let optionsHTML = '<option value="">(Оберіть мову-донора)</option>';
+        if (window.back_data && window.back_data.languages) {
+            window.back_data.languages.forEach(lang => {
+                const langName = lang.term || lang.abbr;
+                const isSelected = (langName === value || lang.term === value) ? 'selected' : '';
+                optionsHTML += `<option value="${langName}" ${isSelected}>${lang.term}</option>`;
+            });
+        }
 
-      const template = `
+        const template = `
         <div class="dynamic-list-item sub-item-block alter-donor-item" style="display: flex; gap: 8px; align-items: center; margin-bottom: 6px;">
             <button type="button" class="delete-item-btn" title="Видалити" style="position: static; color: #dc3545; font-size: 1.2em;">×</button>
             <select name="alter_donors" style="height: 34px; flex-grow: 1; font-size: 0.9em;">
@@ -1023,20 +1041,20 @@ function addAlterDonorItem(value = '') {
             </select>
         </div>`;
 
-      const container = document.getElementById('alter-donors-container');
-      if (!container) return;
+        const container = document.getElementById('alter-donors-container');
+        if (!container) return;
 
-      const wrapper = document.createElement('div');
-      wrapper.innerHTML = template;
-      const newItem = wrapper.firstElementChild;
-      container.appendChild(newItem);
+        const wrapper = document.createElement('div');
+        wrapper.innerHTML = template;
+        const newItem = wrapper.firstElementChild;
+        container.appendChild(newItem);
 
-      if (value) {
-          const select = newItem.querySelector('select[name="alter_donors"]');
-          if (select) select.value = value;
-      }
-      alterDonorCounter++;
-  }
+        if (value) {
+            const select = newItem.querySelector('select[name="alter_donors"]');
+            if (select) select.value = value;
+        }
+        alterDonorCounter++;
+    }
 
     function addAlterGermanDonorItem(item = null) {
         const templateNode = document.getElementById('alter-german-donor-template');
