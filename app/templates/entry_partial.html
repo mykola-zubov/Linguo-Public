@@ -558,13 +558,23 @@
                         title="' ~ geo_item.full ~ '">' ~ geo_item.abbr ~ '</span>') -%}
                     {%- endfor -%}
 
-                    {# 3. Інші ремарки/стилі (напр. фліс.) #}
+                    {# 3. Інші ремарки/стилі (напр. фліс., метал.) #}
                     {%- for st in sense.style -%}
+                    {# Якщо st це вже готовий словник info з entries.py #}
+                    {%- if st is mapping -%}
+                    {%- set abbr = st.abbr or st.term or '' -%}
+                    {%- set full = st.full or st.term or abbr -%}
+                    {%- else -%}
+                    {# Якщо st це звичайний рядок #}
                     {%- set style_obj = back_data.style_info_map.get(st, {}) -%}
                     {%- set abbr = style_obj.get('abbr') or st -%}
                     {%- set full = style_obj.get('full') or st -%}
+                    {%- endif -%}
+
+                    {%- if abbr -%}
                     {%- set dummy = sense_items_out.append('<span class="has-tooltip abbr-tag" title="' ~ full ~ '">' ~
                         abbr ~ '</span>') -%}
+                    {%- endif -%}
                     {%- endfor -%}
 
                     {{ sense_items_out | join(', ') | safe }}
@@ -650,25 +660,45 @@
                     </span>
                     {% endif %}
 
-{# РЕМАРКИ ВІДПОВІДНИКА (іст., метал. тощо) #}
-                    {% set styles_to_show = equiv.all_styles if equiv.all_styles else ([equiv.style] if equiv.style else []) %}
-                    {% if equiv.other_style and equiv.other_style not in styles_to_show %}
-                        {% set dummy = styles_to_show.append(equiv.other_style) %}
-                    {% endif %}
+                    {# РЕМАРКИ ВІДПОВІДНИКА (захищена версія від dict-помилок) #}
+                    {% if equiv.style %}
+                    <i style="color: #666; font-size: 0.88em; margin-left: 3px;">
+                        {%- set style_items = [] -%}
 
-                    {% if styles_to_show %}
-                        <i style="color: #666; font-size: 0.88em; margin-left: 3px;">
-                            {%- set style_items = [] -%}
-                            {%- for st in styles_to_show -%}
-                                {%- if st -%}
-                                    {%- set style_obj = back_data.style_info_map.get(st, {}) -%}
-                                    {%- set abbr = style_obj.get('abbr') or st -%}
-                                    {%- set full = style_obj.get('full') or st -%}
-                                    {%- set dummy = style_items.append('<span class="has-tooltip abbr-tag" title="' ~ full ~ '">' ~ abbr ~ '</span>') -%}
-                                {%- endif -%}
-                            {%- endfor -%}
-                            {{ style_items | join(', ') | safe }}
-                        </i>
+                        {# Приводимо equiv.style до списку незалежно від його типу #}
+                        {%- if equiv.style is string -%}
+                        {%- set raw_list = equiv.style.split(',') -%}
+                        {%- elif equiv.style is mapping -%}
+                        {%- set raw_list = [equiv.style.get('abbr') or equiv.style.get('term') or ''] -%}
+                        {%- elif equiv.style is iterable -%}
+                        {%- set raw_list = equiv.style -%}
+                        {%- else -%}
+                        {%- set raw_list = [equiv.style | string] -%}
+                        {%- endif -%}
+
+                        {%- for st in raw_list -%}
+                        {%- if st is mapping -%}
+                        {%- set clean_st = st.get('abbr') or st.get('term') or '' -%}
+                        {%- else -%}
+                        {%- set clean_st = st | string | trim -%}
+                        {%- endif -%}
+
+                        {%- if clean_st -%}
+                        {%- set style_obj = back_data.style_info_map.get(clean_st, {}) -%}
+                        {%- if style_obj is mapping -%}
+                        {%- set abbr = style_obj.get('abbr') or clean_st -%}
+                        {%- set full = style_obj.get('full') or clean_st -%}
+                        {%- else -%}
+                        {%- set abbr = clean_st -%}
+                        {%- set full = clean_st -%}
+                        {%- endif -%}
+                        {%- set dummy = style_items.append('<span class="has-tooltip abbr-tag" title="' ~ full ~ '">' ~
+                            abbr ~ '</span>') -%}
+                        {%- endif -%}
+                        {%- endfor -%}
+
+                        {{ style_items | join(', ') | safe }}
+                    </i>
                     {% endif %}
 
                     {% if equiv.defs %}
@@ -678,13 +708,14 @@
                         <li style="margin-bottom: 2px;">
                             {% if d.text %}{{ d.text }}{% endif %}
                             {% if d.source_abbr %}
+                            {% set bibl_title = back_data.bibl_map_direct.get(d.source_abbr, d.source_abbr) %}
                             {% if d.source_abbr == ns_eq.prev_source %}
-                            <span style="color: #aaa; font-size: 0.85em; margin-left: 3px;"
-                                title="Джерело: {{ d.source_abbr }}">[{{ d.source_abbr }}]</span>
+                            <span class="has-tooltip abbr-tag" style="color: #aaa; font-size: 0.85em; margin-left: 3px;"
+                                title="{{ bibl_title }}">[{{ d.source_abbr }}]</span>
                             {% else %}
-                            <span
-                                style="color: var(--primary-color); font-size: 0.88em; margin-left: 3px; font-weight: 500;">[{{
-                                d.source_abbr }}]</span>
+                            <span class="has-tooltip abbr-tag"
+                                style="color: var(--primary-color); font-size: 0.88em; font-weight: 500; margin-left: 3px;"
+                                title="{{ bibl_title }}">[{{ d.source_abbr }}]</span>
                             {% set ns_eq.prev_source = d.source_abbr %}
                             {% endif %}
                             {% endif %}
@@ -693,17 +724,17 @@
                     </ol>
                     {% else %}
                     {% set single_def = equiv.defs[0] %}
-                    {% if single_def.text %}
-                    <span style="color: #555; margin-left: 4px;">— {{ single_def.text }}</span>
-                    {% endif %}
+                    {% if single_def.text %}<span style="margin-left: 4px; color: #495057;">{{ single_def.text
+                        }}</span>{% endif %}
                     {% if single_def.source_abbr %}
+                    {% set bibl_title = back_data.bibl_map_direct.get(single_def.source_abbr, single_def.source_abbr) %}
                     {% if single_def.source_abbr == ns_eq.prev_source %}
-                    <span style="color: #aaa; font-size: 0.85em; margin-left: 4px;"
-                        title="Джерело: {{ single_def.source_abbr }}">[{{ single_def.source_abbr }}]</span>
+                    <span class="has-tooltip abbr-tag" style="color: #aaa; font-size: 0.85em; margin-left: 4px;"
+                        title="{{ bibl_title }}">[{{ single_def.source_abbr }}]</span>
                     {% else %}
-                    <span
-                        style="color: var(--primary-color); font-size: 0.88em; margin-left: 4px; font-weight: 500;">[{{
-                        single_def.source_abbr }}]</span>
+                    <span class="has-tooltip abbr-tag"
+                        style="color: var(--primary-color); font-size: 0.88em; font-weight: 500; margin-left: 4px;"
+                        title="{{ bibl_title }}">[{{ single_def.source_abbr }}]</span>
                     {% set ns_eq.prev_source = single_def.source_abbr %}
                     {% endif %}
                     {% endif %}
