@@ -15,28 +15,34 @@ from app.services.dwds_service import fetch_dwds_entry
 main_bp = Blueprint('main', __name__)
 
 
-# --- ДОПОМІЖНА ФУНКЦІЯ ДЛЯ АЛФАВІТНОЇ НАВІГАЦІЇ ---
+# --- КЕШ ДЛЯ НАВІГАЦІЇ СУСІДІВ (ШВИДКІСТЬ O(1)) ---
+_sorted_ids_cache = None
+
+def invalidate_neighbors_cache():
+    """Скидає кеш тільки при додаванні або видаленні статті"""
+    global _sorted_ids_cache
+    _sorted_ids_cache = None
+
 def get_sorted_neighbors(root, current_id):
-    entries_list = []
-    for entry in root.findall(".//tei:entry", NS):
-        eid = entry.get(f"{{{NS['xml']}}}id")
-        # Шукаємо лему для сортування
-        orth_node = entry.find("tei:form[@type='lemma']/tei:orth", NS)
-        orth = orth_node.text.strip() if orth_node is not None and orth_node.text else ""
-        entries_list.append({'id': eid, 'orth': orth})
-    
-    # Сортуємо за алфавітом
-    entries_list.sort(key=lambda x: locale.strxfrm(x['orth'].lower()))
-    sorted_ids = [e['id'] for e in entries_list]
+    global _sorted_ids_cache
+    if _sorted_ids_cache is None:
+        entries_list = []
+        for entry in root.findall(".//tei:entry", NS):
+            eid = entry.get(f"{{{NS['xml']}}}id")
+            orth_node = entry.find("tei:form[@type='lemma']/tei:orth", NS)
+            orth = orth_node.text.strip() if orth_node is not None and orth_node.text else ""
+            entries_list.append({'id': eid, 'orth': orth})
+        
+        entries_list.sort(key=lambda x: locale.strxfrm(x['orth'].lower()))
+        _sorted_ids_cache = [e['id'] for e in entries_list]
     
     try:
-        curr_idx = sorted_ids.index(current_id)
-        prev_id = sorted_ids[curr_idx - 1] if curr_idx > 0 else None
-        next_id = sorted_ids[curr_idx + 1] if curr_idx < len(sorted_ids) - 1 else None
+        curr_idx = _sorted_ids_cache.index(current_id)
+        prev_id = _sorted_ids_cache[curr_idx - 1] if curr_idx > 0 else None
+        next_id = _sorted_ids_cache[curr_idx + 1] if curr_idx < len(_sorted_ids_cache) - 1 else None
         return prev_id, next_id
     except ValueError:
         return None, None
-
 def entry_matches_query(entry_el, query_str, root):
     """
     Універсальний пошуковий рушій по TEI XML
@@ -296,14 +302,15 @@ def view_entry(entry_id):
     clean_target = entry_id.strip().lstrip('#')
     xml_id_key = f"{{{NS['xml']}}}id"
 
-    # 1. Прямий пошук за xml:id (наприклад, e338)
-    entry_el = root.find(f".//tei:entry[@{xml_id_key}='{clean_target}']", NS)
+    # 1. Швидкий пошук за ID через вбудований селектор lxml
+    # Використовуємо прямий xpath, який працює в десятки разів швидше за .find()
+    found_nodes = root.xpath(f"//tei:entry[@xml:id='{clean_target}']", namespaces=NS)
+    entry_el = found_nodes[0] if found_nodes else None
     
-    # 2. Якщо не знайдено за ID — шукаємо за українським або німецьким словом!
+    # 2. Якщо не знайдено за ID — шукаємо за словом
     if entry_el is None:
         target_lower = clean_target.lower().replace('\u0301', '')
         for e in root.findall(".//tei:entry", NS):
-            # Перевіряємо українську лему
             uk_node = e.find("tei:form[@type='lemma']/tei:orth", NS)
             if uk_node is not None and uk_node.text:
                 if uk_node.text.strip().lower().replace('\u0301', '') == target_lower:
@@ -311,7 +318,6 @@ def view_entry(entry_id):
                     clean_target = e.get(xml_id_key)
                     break
             
-            # Перевіряємо німецький етимон
             de_node = e.find(".//tei:etym[@type='german']/tei:form/tei:orth", NS)
             if de_node is not None and de_node.text:
                 if de_node.text.strip().lower() == target_lower:
@@ -354,6 +360,7 @@ def add_entry():
         
         body.append(new_entry)
         db.save_xml() # Зберігаємо без аргументів
+        invalidate_neighbors_cache()
         
         flash(f"Статтю {new_id} створено!", "success")
         
@@ -379,6 +386,7 @@ def edit_entry(entry_id):
     if request.method == "POST":
         update_entry_from_form(entry_el, root, request.form)
         db.save_xml() # Зберігаємо без аргументів
+        invalidate_neighbors_cache()
         
         flash("Зміни збережено!", "success")
         
@@ -407,6 +415,7 @@ def delete_entry(entry_id):
         if parent is not None:
             parent.remove(entry_el)
             db.save_xml()
+            invalidate_neighbors_cache()
             flash(f"Статтю {entry_id} видалено.", "success")
         else:
             flash("Помилка: неможливо видалити.", "error")

@@ -22,7 +22,6 @@ class XMLDatabase:
                 logger.info("XML file loaded and XIncludes processed.")
             except ET.XMLSyntaxError as e:
                 logger.error(f"XML Syntax Error: {e}")
-                # Fallback logic or re-raise
                 root = ET.Element(f"{{{NS['tei']}}}TEI", nsmap={None: NS['tei']})
                 self._xml_cache = ET.ElementTree(root)
         
@@ -31,10 +30,26 @@ class XMLDatabase:
     def save_xml(self):
         if self._xml_cache:
             try:
-                self.cleanup_bibliography(self._xml_cache.getroot())
+                root = self._xml_cache.getroot()
+                
+                # 1. Очищення невикористаної бібліографії
+                self.cleanup_bibliography(root)
+                
+                # 2. ГЛОБАЛЬНЕ ЗШИВАННЯ РОЗІРВАНИХ СЛІВ У ТЕКСТОВИХ ТЕГАХ
+                # Забороняємо lxml розривати слова у тегах заголовків, дефініцій, цитат тощо
+                text_tags = ['title', 'def', 'quote', 'abbr', 'term']
+                for tag_name in text_tags:
+                    for elem in root.xpath(f"//tei:{tag_name}", namespaces=NS):
+                        if elem.text:
+                            elem.text = " ".join(elem.text.split())
+                        # Також перевіряємо хвости (tail), якщо текст іде після вкладених тегів
+                        if elem.tail and elem.tail.strip():
+                            elem.tail = " ".join(elem.tail.split())
+
+                # Зберігаємо файл із красивим форматуванням, але чистим текстом
                 self._xml_cache.write(Config.XML_FILE, pretty_print=True,
                                     encoding="utf-8", xml_declaration=True)
-                # Clear cache to ensure next load is fresh or keep it updated
+                
                 self._xml_cache = None 
                 logger.info("File saved successfully, cache cleared.")
                 return True, None

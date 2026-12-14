@@ -127,7 +127,8 @@ class MetadataService:
 
         back_data['style_info_map'] = {}
         back_data['region_info'] = {}
-
+        
+        
 # 1. Заповнюємо стилі
         for main_style in back_data.get('styles', []):
             is_region_group = (main_style.get('id') == 'DOM-STYLE-TERR')
@@ -186,5 +187,11 @@ class MetadataService:
         
         self._back_data_cache = back_data
         return back_data
+    
+    def get_cached_back_data(self):
+        """Повертає закешовані метадані без повторного парсингу XML"""
+        if self._back_data_cache is not None:
+            return self._back_data_cache
+        return {}
 
 meta_service = MetadataService()

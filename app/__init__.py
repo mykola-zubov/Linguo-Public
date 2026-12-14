@@ -42,13 +42,16 @@ def create_app():
     @app.context_processor
     def inject_back_data():
         try:
-            # Тут ми звертаємось до бази
+            if request.args.get('partial'):
+                cached = meta_service.get_cached_back_data()
+                if cached:
+                    return dict(back_data=cached)
+
             _, root = db.load_xml()
             data = meta_service.parse_back_matter(root)
             return dict(back_data=data)
         except Exception as e:
             logging.error(f"Error loading metadata: {e}")
-            # Повертаємо пустий словник, щоб сайт не впав
             return dict(back_data={})
 
     @app.context_processor
