@@ -1022,9 +1022,8 @@ document.addEventListener('DOMContentLoaded', function () {
         createDynamicItem('alternative-mediators-container', template, mediatorCounter++);
     }
 
-    function addAlterDonorItem(value = '') {
-        // Формуємо алфавітний список мов із back_data
-        let optionsHTML = '<option value="">(Оберіть мову-донора)</option>';
+    function addAlterDonorItem(value = '', wordValue = '') {
+        let optionsHTML = '<option value="">(Оберіть мову)</option>';
         if (window.back_data && window.back_data.languages) {
             window.back_data.languages.forEach(lang => {
                 const langName = lang.term || lang.abbr;
@@ -1034,23 +1033,24 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         const template = `
-        <div class="dynamic-list-item sub-item-block alter-donor-item" style="display: flex; gap: 8px; align-items: center; margin-bottom: 6px;">
+        <div class="dynamic-list-item sub-item-block alter-donor-item" style="display: flex; gap: 6px; align-items: center; margin-bottom: 6px;">
             <button type="button" class="delete-item-btn" title="Видалити" style="position: static; color: #dc3545; font-size: 1.2em;">×</button>
-            <select name="alter_donors" style="height: 34px; flex-grow: 1; font-size: 0.9em;">
+            <select name="alter_donors_lang" style="width: 140px; height: 34px; font-size: 0.9em;">
                 ${optionsHTML}
             </select>
+            <input type="text" name="alter_donors_word" value="${escapeHtml(wordValue)}" placeholder="Етимон (напр. harcolni)" style="flex-grow: 1; height: 34px; font-style: italic;">
         </div>`;
 
         const container = document.getElementById('alter-donors-container');
         if (!container) return;
 
         const wrapper = document.createElement('div');
-        wrapper.innerHTML = template;
+        wrapper.innerHTML = html = template;
         const newItem = wrapper.firstElementChild;
         container.appendChild(newItem);
 
         if (value) {
-            const select = newItem.querySelector('select[name="alter_donors"]');
+            const select = newItem.querySelector('select[name="alter_donors_lang"]');
             if (select) select.value = value;
         }
         alterDonorCounter++;
@@ -1170,7 +1170,16 @@ document.addEventListener('DOMContentLoaded', function () {
         if (entryData.borrowing_mediators && entryData.borrowing_mediators.length > 1) {
             entryData.borrowing_mediators.slice(1).forEach(addMediatorItem);
         }
-        if (entryData.alter_donors) entryData.alter_donors.forEach(addAlterDonorItem);
+if (entryData.alter_donors) {
+        entryData.alter_donors.forEach(donorStr => {
+            if (donorStr.includes(':')) {
+                const parts = donorStr.split(':');
+                addAlterDonorItem(parts[0].trim(), parts[1].trim());
+            } else {
+                addAlterDonorItem(donorStr, '');
+            }
+        });
+    }
         if (entryData.alter_german_etyms) entryData.alter_german_etyms.forEach(addAlterGermanDonorItem);
     }
 

@@ -1477,17 +1477,27 @@ def update_entry_from_form(entry_element, root, form_data):
             ET.SubElement(etym_de, f"{{{NS['tei']}}}note", {'type': 'source_type'}).text = get('lang_sourse')
 
         all_mediators = [m for m in [get('borrowing_mediator')] + form_data.getlist('borrowing_mediators') if m]
-        all_donors = [d for d in form_data.getlist('alter_donors') if d]
         
-        if any([get(f'borrowing_{t}') for t in ['type', 'path', 'certainty']]) or all_mediators or all_donors:
+        # Збираємо альтернативні донори (мова + слово з нової форми)
+        alter_langs = form_data.getlist('alter_donors_lang')
+        alter_words = form_data.getlist('alter_donors_word')
+        has_alter_donors = any(l.strip() for l in alter_langs)
+
+        if any([get(f'borrowing_{t}') for t in ['type', 'path', 'certainty']]) or all_mediators or has_alter_donors:
             note = ET.SubElement(etym_de, f"{{{NS['tei']}}}note", {'type': "borrowing"})
             for t in ['type', 'path', 'certainty']:
                 if val := get(f'borrowing_{t}'):
                     ET.SubElement(note, f"{{{NS['tei']}}}trait", {'type': t}).text = val
             for m in all_mediators:
                 ET.SubElement(note, f"{{{NS['tei']}}}trait", {'type': 'mediator'}).text = m
-            for d in all_donors:
-                ET.SubElement(note, f"{{{NS['tei']}}}trait", {'type': 'alter_donor'}).text = d
+                
+            # Записуємо пари мова: слово у теги alter_donor
+            for l_val, w_val in zip(alter_langs, alter_words):
+                if l_val.strip():
+                    clean_l = l_val.strip()
+                    clean_w = w_val.strip()
+                    donor_text = f"{clean_l}: {clean_w}" if clean_w else clean_l
+                    ET.SubElement(note, f"{{{NS['tei']}}}trait", {'type': 'alter_donor'}).text = donor_text
 
     bibl_data = defaultdict(dict)
     bibl_pattern = re.compile(r'^bibliography___(\d+)___(.*)$')
